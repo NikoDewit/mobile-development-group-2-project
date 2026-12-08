@@ -41,6 +41,16 @@ export default function CreateAccountScreen() {
     setErrorField(field);
   }
 
+  // go back to login, or open it directly if there's nothing to go back to
+  // (happens on the web preview when this page is opened or refreshed directly)
+  function goToLogin() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/login");
+    }
+  }
+
   async function handleCreateAccount() {
     setMessage(null);
 
@@ -78,7 +88,7 @@ export default function CreateAccountScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       {/* back to login */}
-      <Pressable onPress={() => router.back()} style={styles.back} hitSlop={12}>
+      <Pressable onPress={goToLogin} style={styles.back} hitSlop={12}>
         <Ionicons name="chevron-back" size={sizes.icon} color={colors.text} />
       </Pressable>
 
@@ -134,7 +144,7 @@ export default function CreateAccountScreen() {
       {/* back to login, same as the back arrow */}
       <Text style={styles.footerText}>
         Already have an account?{" "}
-        <Text style={styles.link} onPress={() => router.back()}>
+        <Text style={styles.link} onPress={goToLogin}>
           Log in
         </Text>
       </Text>

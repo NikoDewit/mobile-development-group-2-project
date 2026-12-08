@@ -1,5 +1,5 @@
 // reusable blue button used for the main action on a screen (log in, create account, etc.)
-// shows a spinner and can't be pressed again while something is loading
+// shows a spinner while loading, and can be turned off until a form is ready
 
 import {
     radius,
@@ -15,12 +15,14 @@ type PrimaryButtonProps = {
   title: string;
   onPress: () => void;
   isLoading?: boolean;
+  disabled?: boolean;
 };
 
 export function PrimaryButton({
   title,
   onPress,
   isLoading = false,
+  disabled = false,
 }: PrimaryButtonProps) {
   const { colors } = useTheme();
   // rebuild the styles only when the colours change (light/dark switch)
@@ -29,10 +31,14 @@ export function PrimaryButton({
   return (
     <Pressable
       onPress={onPress}
-      // stops double taps while we're waiting on supabase
-      disabled={isLoading}
+      // can't press it while loading (stops double taps) or while it's turned off
+      disabled={isLoading || disabled}
       // pressed is true while the user's finger is on the button
-      style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      style={({ pressed }) => [
+        styles.button,
+        pressed && styles.buttonPressed,
+        disabled && styles.buttonDisabled,
+      ]}
     >
       {isLoading ? (
         <ActivityIndicator color={colors.onPrimary} />
@@ -55,6 +61,10 @@ function createStyles(colors: ThemeColors) {
     },
     buttonPressed: {
       backgroundColor: colors.primaryPressed,
+    },
+    // faded so it's clear you can't tap it yet
+    buttonDisabled: {
+      opacity: 0.5,
     },
     text: {
       ...typography.heading,
