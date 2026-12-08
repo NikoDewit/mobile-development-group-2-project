@@ -45,3 +45,6 @@ example
 
 # Supabase local files
 supabase/.temp/
+
+#test file
+src/app/component-preview.tsx
