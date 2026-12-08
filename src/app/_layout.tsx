@@ -1,10 +1,10 @@
 // root layout, wraps the app in AuthProvider and acts as the session guard
 // logged out users get sent to the login screens, logged in users get sent into the app
 
+import { useTheme } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/providers/AuthProvider";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
-import { useTheme } from "@/constants/theme";
 
 // this has to be its own component because useAuth only works inside AuthProvider
 function RootNavigator() {
@@ -48,6 +48,11 @@ function RootNavigator() {
       <Stack.Screen
         name="create-group"
         options={{ headerShown: true, title: "New group" }}
+      />
+      {/* join a group (1.9), opens on top of the tabs like create group */}
+      <Stack.Screen
+        name="join-group"
+        options={{ headerShown: true, title: "Join a group" }}
       />
       <Stack.Screen
         name="expenses"

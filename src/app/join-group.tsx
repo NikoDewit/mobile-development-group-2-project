@@ -1,11 +1,11 @@
 // join a group screen (1.9): type an invite code and join
 // joins straight away without the preview card, since you can't see a group until you're in it
+// the back arrow and "Join a group" title come from the header in the root layout
 
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
 import {
     radius,
-    sizes,
     spacing,
     typography,
     useTheme,
@@ -63,15 +63,8 @@ export default function JoinGroupScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      {/* header: back arrow and title */}
-      <View style={styles.header}>
-        <Pressable onPress={goBack} hitSlop={12}>
-          <Ionicons name="chevron-back" size={sizes.icon} color={colors.text} />
-        </Pressable>
-        <Text style={styles.title}>Join a group</Text>
-      </View>
-
+    // the header already covers the top, so only pad the bottom
+    <SafeAreaView style={styles.screen} edges={["bottom"]}>
       <TextField
         label="Invite code"
         value={code}
@@ -122,18 +115,8 @@ function createStyles(colors: ThemeColors) {
       flex: 1,
       backgroundColor: colors.background,
       paddingHorizontal: spacing.screen,
+      paddingTop: spacing.xl,
       paddingBottom: spacing.xl,
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: spacing.md,
-      marginTop: spacing.lg,
-      marginBottom: spacing.xl,
-    },
-    title: {
-      ...typography.heading,
-      color: colors.text,
     },
     // big spaced-out letters for the code, like the design
     codeInput: {
