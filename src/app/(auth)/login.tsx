@@ -2,6 +2,7 @@
 // on success the session guard in the root layout moves the user into the app
 // TODO: switch colours, font and spacing to doug's theme.ts once it's pushed
 
+import { ErrorBanner } from "@/components/ErrorBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
 import { colors } from "@/constants/colors";
@@ -11,21 +12,27 @@ import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+// the message auth.ts gives back when the email or password is wrong
+const WRONG_LOGIN_MESSAGE = "Email or password is incorrect.";
+
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isWrongPassword, setIsWrongPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleLogin() {
     // stop here if a box is empty so we don't call supabase for nothing
     if (!email.trim() || !password) {
       setError("Please enter your email and password.");
+      setIsWrongPassword(false);
       return;
     }
 
     setIsLoading(true);
     setError(null);
+    setIsWrongPassword(false);
 
     const result = await signInWithEmail(email, password);
 
@@ -33,7 +40,16 @@ export default function LoginScreen() {
 
     // if it worked we don't navigate here, the session guard sees the login and moves us
     if (result.error) {
-      setError(result.error);
+      if (result.error === WRONG_LOGIN_MESSAGE) {
+        // wrong password gets the message from the design and a red password box (screen 1.2)
+        setError(
+          "That email and password don't match. Try again or reset your password.",
+        );
+        setIsWrongPassword(true);
+      } else {
+        // anything else (like no internet) just shows what auth.ts says
+        setError(result.error);
+      }
     }
   }
 
@@ -55,6 +71,9 @@ export default function LoginScreen() {
 
       {/* the form */}
       <View style={styles.form}>
+        {/* red banner at the top, only shows when something went wrong */}
+        {error && <ErrorBanner message={error} />}
+
         <TextField
           label="Email"
           value={email}
@@ -62,7 +81,6 @@ export default function LoginScreen() {
           placeholder="alex@example.com"
           keyboardType="email-address"
           autoCapitalize="none"
-          hasError={error !== null}
         />
         <TextField
           label="Password"
@@ -71,14 +89,13 @@ export default function LoginScreen() {
           placeholder="Password"
           secureTextEntry
           autoCapitalize="none"
-          hasError={error !== null}
+          // only the password box goes red when it's wrong
+          errorText={isWrongPassword ? "Incorrect password" : undefined}
         />
 
-        {/* only shows when something went wrong (screen 1.2) */}
-        {error && <Text style={styles.error}>{error}</Text>}
-
+        {/* button text changes to "Try again" after an error, like the design */}
         <PrimaryButton
-          title="Log in"
+          title={error ? "Try again" : "Log in"}
           onPress={handleLogin}
           isLoading={isLoading}
         />
@@ -92,13 +109,16 @@ export default function LoginScreen() {
             Create account
           </Link>
         </Text>
-        <Text style={styles.footerText}>
-          Have an invite?{" "}
-          {/* you need an account before joining, so this goes to sign up for now */}
-          <Link href="/create-account" style={styles.link}>
-            Join a group
-          </Link>
-        </Text>
+        {/* the error state only shows create account, so hide this one then */}
+        {!error && (
+          <Text style={styles.footerText}>
+            Have an invite?{" "}
+            {/* you need an account before joining, so this goes to sign up for now */}
+            <Link href="/create-account" style={styles.link}>
+              Join a group
+            </Link>
+          </Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -133,11 +153,6 @@ const styles = StyleSheet.create({
   },
   form: {
     marginTop: 40,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 13,
-    marginBottom: 12,
   },
   footer: {
     alignItems: "center",
