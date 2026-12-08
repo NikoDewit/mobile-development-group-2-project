@@ -3,11 +3,11 @@
 
 import { MemberAvatars } from "@/components/MemberAvatars";
 import {
-    radius,
-    spacing,
-    typography,
-    useTheme,
-    type ThemeColors,
+  radius,
+  spacing,
+  typography,
+  useTheme,
+  type ThemeColors,
 } from "@/constants/theme";
 import type { Group } from "@/services/groups";
 import { useMemo } from "react";

@@ -1,6 +1,5 @@
-// group details screen (1.10): the group's name in the header, plus its members
+// group details screen (1.10): the group's name in the header with an invite link, plus its members
 // the balance card, budget banner and expenses list get added here by daniel, doug and niko
-// TODO: add the "Invite" link in the header once the invite screen (1.8) is built
 
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MemberAvatars } from "@/components/MemberAvatars";
@@ -11,10 +10,11 @@ import {
   type ThemeColors,
 } from "@/constants/theme";
 import { getGroup, type Group } from "@/services/groups";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,6 +24,7 @@ import {
 export default function GroupDetailsScreen() {
   // the group's id comes from the address, like /groups/12
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { colors } = useTheme();
   // rebuild the styles only when the colours change (light/dark switch)
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -57,8 +58,21 @@ export default function GroupDetailsScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* puts the group's name in doug's header once it loads */}
-      <Stack.Screen options={{ title: group?.name ?? "Group" }} />
+      {/* group name in doug's header, plus an "Invite" link on the right that opens 1.8 */}
+      <Stack.Screen
+        options={{
+          title: group?.name ?? "Group",
+          headerRight: () =>
+            group ? (
+              <Pressable
+                onPress={() => router.push(`/invite/${group.id}`)}
+                hitSlop={8}
+              >
+                <Text style={styles.inviteLink}>Invite</Text>
+              </Pressable>
+            ) : null,
+        }}
+      />
 
       {isLoading ? (
         <ActivityIndicator color={colors.primary} style={styles.loading} />
@@ -108,6 +122,10 @@ function createStyles(colors: ThemeColors) {
       ...typography.caption,
       flex: 1,
       color: colors.textMuted,
+    },
+    inviteLink: {
+      ...typography.label,
+      color: colors.primary,
     },
   });
 }

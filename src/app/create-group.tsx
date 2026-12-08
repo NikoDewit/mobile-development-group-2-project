@@ -35,9 +35,10 @@ export default function CreateGroupScreen() {
       return;
     }
 
-    // replace this screen with the new group so back doesn't return to the form
-    // TODO: go to the invite screen (1.8) instead once it's built
+    // swap the form for the new group, then open its invite screen on top (1.8)
+    // so done or back on the invite screen lands on the group, not the form
     router.replace(`/groups/${result.data.id}`);
+    router.push(`/invite/${result.data.id}`);
   }
 
   return (

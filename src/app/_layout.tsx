@@ -66,6 +66,11 @@ function RootNavigator() {
         name="settle-up"
         options={{ headerShown: true, title: "Settle up" }}
       />
+      {/* invite screen (1.8), the title gets set to the group's name on the screen itself */}
+      <Stack.Screen
+        name="invite/[id]"
+        options={{ headerShown: true, title: "Invite" }}
+      />
     </Stack>
   );
 }
