@@ -1,5 +1,5 @@
 /**
- * Expense split logic (ADR-005).
+ * Expense split logic.
  * All money is stored as whole CENTS (integers) to avoid floating-point errors.
  * Rule: shares must add up to the expense total; leftover cents go to the payer.
  */
