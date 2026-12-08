@@ -4,12 +4,16 @@
 import { AuthProvider, useAuth } from "@/providers/AuthProvider";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
+import { useTheme } from "@/constants/theme";
 
 // this has to be its own component because useAuth only works inside AuthProvider
 function RootNavigator() {
   const { session, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+
+  // Theme tokens for headers on screens (added by doug)
+  const theme = useTheme();
 
   useEffect(() => {
     // wait until we know if there's a saved login
@@ -27,7 +31,38 @@ function RootNavigator() {
     }
   }, [session, isLoading, segments]);
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // Screens: tabs, auth, and the screens that open on top of the tabs (added by Doug)
+  // Headers are off by default; screens that need a back button turn theirs on
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        headerStyle: { backgroundColor: theme.colors.background },
+        headerTintColor: theme.colors.text,
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: theme.colors.background },
+      }}
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="(auth)" />
+      <Stack.Screen
+        name="create-group"
+        options={{ headerShown: true, title: "New group" }}
+      />
+      <Stack.Screen
+        name="expenses"
+        options={{ headerShown: true, title: "Expense history" }}
+      />
+      <Stack.Screen
+        name="balance/[userId]"
+        options={{ headerShown: true, title: "Balance" }}
+      />
+      <Stack.Screen
+        name="settle-up"
+        options={{ headerShown: true, title: "Settle up" }}
+      />
+    </Stack>
+  );
 }
 
 export default function RootLayout() {
