@@ -1,8 +1,15 @@
 // reusable text field with a label above the input and a red border when there's an error
 // can also show a grey hint or a red error message under the input
-// TODO: switch colours, font and spacing to doug's theme.ts once it's pushed
 
-import { colors } from "@/constants/colors";
+import {
+    radius,
+    sizes,
+    spacing,
+    typography,
+    useTheme,
+    type ThemeColors,
+} from "@/constants/theme";
+import { useMemo } from "react";
 import {
     StyleSheet,
     Text,
@@ -27,6 +34,10 @@ export function TextField({
   style,
   ...inputProps
 }: TextFieldProps) {
+  const { colors } = useTheme();
+  // rebuild the styles only when the colours change (light/dark switch)
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   // passing errorText also turns the border red, so you don't need both
   const showError = hasError || Boolean(errorText);
 
@@ -50,38 +61,40 @@ export function TextField({
   );
 }
 
-const styles = StyleSheet.create({
-  wrapper: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.text,
-    marginBottom: 6,
-  },
-  input: {
-    height: 48,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    fontSize: 15,
-    color: colors.text,
-  },
-  inputError: {
-    borderColor: colors.danger,
-    borderWidth: 1.5,
-  },
-  helper: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: 6,
-  },
-  errorText: {
-    fontSize: 12,
-    color: colors.danger,
-    marginTop: 6,
-  },
-});
+// styles live in a function so they can use the current light or dark colours
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    wrapper: {
+      marginBottom: spacing.lg,
+    },
+    label: {
+      ...typography.label,
+      color: colors.text,
+      marginBottom: spacing.sm,
+    },
+    input: {
+      ...typography.body,
+      height: sizes.inputHeight,
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.md,
+      color: colors.text,
+    },
+    inputError: {
+      borderColor: colors.danger,
+      borderWidth: 1.5,
+    },
+    helper: {
+      ...typography.caption,
+      color: colors.textMuted,
+      marginTop: spacing.sm,
+    },
+    errorText: {
+      ...typography.caption,
+      color: colors.danger,
+      marginTop: spacing.sm,
+    },
+  });
+}

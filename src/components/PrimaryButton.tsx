@@ -1,8 +1,14 @@
 // reusable blue button used for the main action on a screen (log in, create account, etc.)
 // shows a spinner and can't be pressed again while something is loading
-// TODO: switch colours, font and spacing to doug's theme.ts once it's pushed
 
-import { colors } from "@/constants/colors";
+import {
+    radius,
+    sizes,
+    typography,
+    useTheme,
+    type ThemeColors,
+} from "@/constants/theme";
+import { useMemo } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
 type PrimaryButtonProps = {
@@ -16,12 +22,16 @@ export function PrimaryButton({
   onPress,
   isLoading = false,
 }: PrimaryButtonProps) {
+  const { colors } = useTheme();
+  // rebuild the styles only when the colours change (light/dark switch)
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <Pressable
       onPress={onPress}
-      //stops double taps while waiting on supabase
+      // stops double taps while we're waiting on supabase
       disabled={isLoading}
-      //pressed is true while the user's finger is on the button
+      // pressed is true while the user's finger is on the button
       style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
     >
       {isLoading ? (
@@ -33,20 +43,22 @@ export function PrimaryButton({
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    height: 48,
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonPressed: {
-    backgroundColor: colors.primaryPressed,
-  },
-  text: {
-    color: colors.onPrimary,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
+// styles live in a function so they can use the current light or dark colours
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    button: {
+      height: sizes.buttonHeight,
+      backgroundColor: colors.primary,
+      borderRadius: radius.button,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    buttonPressed: {
+      backgroundColor: colors.primaryPressed,
+    },
+    text: {
+      ...typography.heading,
+      color: colors.onPrimary,
+    },
+  });
+}

@@ -1,14 +1,19 @@
 // create account screen (1.3)
 // on success the session guard moves the user into the app, or we tell them to confirm their email
-// TODO: switch colours, font and spacing to doug's theme.ts once it's pushed
 
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
-import { colors } from "@/constants/colors";
+import {
+    sizes,
+    spacing,
+    typography,
+    useTheme,
+    type ThemeColors,
+} from "@/constants/theme";
 import { signUpWithEmail } from "@/services/auth";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -17,6 +22,9 @@ type ErrorField = "name" | "email" | "password" | "confirm" | "form" | null;
 
 export default function CreateAccountScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  // rebuild the styles only when the colours change (light/dark switch)
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -71,7 +79,7 @@ export default function CreateAccountScreen() {
     <SafeAreaView style={styles.screen}>
       {/* back to login */}
       <Pressable onPress={() => router.back()} style={styles.back} hitSlop={12}>
-        <Ionicons name="chevron-back" size={24} color={colors.text} />
+        <Ionicons name="chevron-back" size={sizes.icon} color={colors.text} />
       </Pressable>
 
       <Text style={styles.title}>Create your account</Text>
@@ -134,41 +142,43 @@ export default function CreateAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: 20,
-  },
-  back: {
-    marginTop: 16,
-    marginBottom: 24,
-    alignSelf: "flex-start",
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.text,
-    marginBottom: 32,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 13,
-    marginBottom: 12,
-  },
-  message: {
-    color: colors.success,
-    fontSize: 13,
-    marginBottom: 12,
-  },
-  footerText: {
-    fontSize: 14,
-    color: colors.text,
-    textAlign: "center",
-    marginTop: 24,
-  },
-  link: {
-    color: colors.primary,
-    fontWeight: "500",
-  },
-});
+// styles live in a function so they can use the current light or dark colours
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: spacing.screen,
+    },
+    back: {
+      marginTop: spacing.lg,
+      marginBottom: spacing.xl,
+      alignSelf: "flex-start",
+    },
+    title: {
+      ...typography.display,
+      color: colors.text,
+      marginBottom: spacing.xxl,
+    },
+    error: {
+      ...typography.label,
+      color: colors.danger,
+      marginBottom: spacing.md,
+    },
+    message: {
+      ...typography.label,
+      color: colors.successText,
+      marginBottom: spacing.md,
+    },
+    footerText: {
+      ...typography.body,
+      color: colors.text,
+      textAlign: "center",
+      marginTop: spacing.xl,
+    },
+    link: {
+      ...typography.body,
+      color: colors.primary,
+    },
+  });
+}

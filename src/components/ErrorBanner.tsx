@@ -1,8 +1,14 @@
 // reusable red banner with an alert icon, shown at the top of a form when something goes wrong
-// TODO: switch colours, font and spacing to doug's theme.ts once it's pushed
 
-import { colors } from "@/constants/colors";
+import {
+    radius,
+    spacing,
+    typography,
+    useTheme,
+    type ThemeColors,
+} from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 type ErrorBannerProps = {
@@ -10,6 +16,10 @@ type ErrorBannerProps = {
 };
 
 export function ErrorBanner({ message }: ErrorBannerProps) {
+  const { colors } = useTheme();
+  // rebuild the styles only when the colours change (light/dark switch)
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   return (
     <View style={styles.banner}>
       <Ionicons name="alert-circle-outline" size={18} color={colors.danger} />
@@ -18,19 +28,22 @@ export function ErrorBanner({ message }: ErrorBannerProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  banner: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    backgroundColor: colors.dangerTint,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 20,
-  },
-  text: {
-    flex: 1,
-    fontSize: 13,
-    color: colors.danger,
-  },
-});
+// styles live in a function so they can use the current light or dark colours
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    banner: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: spacing.sm,
+      backgroundColor: colors.dangerTint,
+      borderRadius: radius.input,
+      padding: spacing.md,
+      marginBottom: spacing.xl,
+    },
+    text: {
+      ...typography.label,
+      flex: 1,
+      color: colors.danger,
+    },
+  });
+}
