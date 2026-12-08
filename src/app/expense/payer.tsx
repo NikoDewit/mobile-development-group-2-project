@@ -1,28 +1,51 @@
+/*
+ * File: payer.tsx (expense)
+ * Author: Niko
+ *
+ * The "Who paid?" picker of the add expense flow (Figma 2.2): choose one member as the payer.
+ * It takes no props: it reads the group and amount from the shared expense draft.
+ * The choice is held on this screen, so Back leaves the payer unchanged and Done saves it.
+ * Colours, text styles and shared components come from theme.ts and components/.
+ */
+
+import { Avatar } from "@/components/Avatar";
+import { Button } from "@/components/Button";
+import { ScreenFooter } from "@/components/expenses/ScreenFooter";
+import { useTheme } from "@/constants/theme";
+import { memberLabel } from "@/lib/expenses/draft";
+import { useExpenseDraft } from "@/lib/expenses/ExpenseDraftContext";
+import { CURRENT_USER_ID, getGroup } from "@/lib/expenses/mockData";
+import { formatCents, toCents } from "@/lib/expenses/split";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../components/expenses/tempColors";
-import { useExpenseDraft } from "../../lib/expenses/ExpenseDraftContext";
-import { getGroup } from "../../lib/expenses/mockData";
-import { formatCents, toCents } from "../../lib/expenses/split";
 
+// Screen
 export default function PayerScreen() {
   const router = useRouter();
+  const { colors, typography, spacing, radius, sizes } = useTheme();
   const { draft, updateDraft } = useExpenseDraft();
   const group = getGroup(draft.groupId);
-  // Held locally so Back leaves payer unchanged; Done saves choice.
+  // Held locally so Back leaves the payer unchanged; Done saves the choice.
   const [selectedId, setSelectedId] = useState(draft.payerId);
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen
         options={{
           title: `Who paid ${formatCents(toCents(draft.amountText))}?`,
         }}
       />
-      <View style={styles.content}>
-        <View style={styles.card}>
+      <View
+        style={[styles.content, { padding: spacing.screen, gap: spacing.md }]}
+      >
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderRadius: radius.card },
+          ]}
+        >
           {group.members.map((member, index) => {
             const selected = member.id === selectedId;
             return (
@@ -33,88 +56,52 @@ export default function PayerScreen() {
                 onPress={() => setSelectedId(member.id)}
                 style={[
                   styles.row,
-                  index > 0 && styles.rowDivider,
-                  selected && styles.rowSelected,
+                  { gap: spacing.md, paddingHorizontal: spacing.lg },
+                  index > 0 && {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: colors.border,
+                  },
+                  selected && { backgroundColor: colors.primaryTint },
                 ]}
               >
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {member.name.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-                <Text style={styles.name}>{member.name}</Text>
+                <Avatar name={member.name} colorIndex={index} size={36} />
+                <Text
+                  style={[typography.body, styles.name, { color: colors.text }]}
+                >
+                  {memberLabel(member, CURRENT_USER_ID)}
+                </Text>
                 <Ionicons
                   name={selected ? "radio-button-on" : "radio-button-off"}
-                  size={24}
+                  size={sizes.icon}
                   color={selected ? colors.primary : colors.textMuted}
                 />
               </Pressable>
             );
           })}
         </View>
-        <Text style={styles.note}>
+        <Text style={[typography.caption, { color: colors.textMuted }]}>
           One payer per expense. If two people paid, add it as two expenses.
         </Text>
       </View>
 
-      <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
+      <ScreenFooter>
+        <Button
+          title="Done"
           onPress={() => {
             updateDraft({ payerId: selectedId });
             router.back();
           }}
-          style={({ pressed }) => [
-            styles.button,
-            pressed && styles.buttonPressed,
-          ]}
-        >
-          <Text style={styles.buttonText}>Done</Text>
-        </Pressable>
-      </View>
+        />
+      </ScreenFooter>
     </View>
   );
 }
 
+// Static styles
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, padding: 20, gap: 12 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    overflow: "hidden",
-  },
-  row: {
-    minHeight: 60,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 16,
-  },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  rowSelected: { backgroundColor: colors.primaryTint },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: colors.onPrimary, fontWeight: "600" },
-  name: { flex: 1, fontSize: 15, color: colors.text },
-  note: { fontSize: 12, color: colors.textMuted },
-  footer: { padding: 20 },
-  button: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonPressed: { backgroundColor: colors.primaryPressed },
-  buttonText: { fontSize: 15, fontWeight: "600", color: colors.onPrimary },
+  screen: { flex: 1 },
+  content: { flex: 1 },
+  card: { overflow: "hidden" },
+  row: { minHeight: 60, flexDirection: "row", alignItems: "center" },
+  name: { flex: 1 },
 });
