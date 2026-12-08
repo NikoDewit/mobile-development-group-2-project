@@ -1,8 +1,8 @@
 // one group card on the groups list (1.6): initials badge, name, member count and member avatars
 // spent total and balance status get added once the expenses and balances code exists
 
+import { MemberAvatars } from "@/components/MemberAvatars";
 import {
-    avatarColors,
     radius,
     spacing,
     typography,
@@ -50,23 +50,9 @@ export function GroupCard({ group, onPress }: GroupCardProps) {
         </View>
       </View>
 
-      {/* overlapping circles, one per member, in the order they're in the group */}
+      {/* one circle per member */}
       <View style={styles.avatars}>
-        {group.group_members.map((member, index) => (
-          <View
-            key={member.user_id}
-            style={[
-              styles.avatar,
-              { backgroundColor: avatarColors[index % avatarColors.length] },
-              // every avatar after the first slides left so they overlap
-              index > 0 && styles.avatarOverlap,
-            ]}
-          >
-            <Text style={styles.avatarText}>
-              {member.profiles?.full_name?.[0]?.toUpperCase() ?? "?"}
-            </Text>
-          </View>
-        ))}
+        <MemberAvatars members={group.group_members} />
       </View>
     </Pressable>
   );
@@ -112,25 +98,9 @@ function createStyles(colors: ThemeColors) {
       color: colors.textMuted,
       marginTop: 2,
     },
+    // space between the top row and the avatars
     avatars: {
-      flexDirection: "row",
       marginTop: spacing.md,
-    },
-    avatar: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      borderWidth: 2,
-      borderColor: colors.surface,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarOverlap: {
-      marginLeft: -spacing.sm,
-    },
-    avatarText: {
-      ...typography.caption,
-      color: "#FFFFFF",
     },
   });
 }
