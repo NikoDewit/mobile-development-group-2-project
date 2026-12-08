@@ -7,41 +7,27 @@ import {
   TextInput,
   View,
 } from "react-native";
+import type {
+  Member,
+  SplitMode,
+  SplitSelection,
+} from "../../lib/expenses/draft";
 import {
   formatCents,
   splitByAmounts,
   splitByPercent,
   splitEqual,
   toCents,
-  type Share,
 } from "../../lib/expenses/split";
-
-export type Member = { id: string; name: string };
-export type SplitMode = "equal" | "amounts" | "percent";
+import { colors } from "./tempColors";
 
 type Props = {
   totalCents: number;
   members: Member[];
   payerId: string;
-  onDone: (mode: SplitMode, shares: Share[]) => void;
-};
-
-// TEMP: copied from the Figma design standards (light theme).
-// TODO: replace with useTheme() once Doug merges theme.ts.
-const colors = {
-  primary: "#3B6FD4",
-  primaryTint: "#E8EFFC",
-  onPrimary: "#FFFFFF",
-  background: "#F7F9FC",
-  surface: "#FFFFFF",
-  surfaceAlt: "#EEF2F9",
-  border: "#DDE3EE",
-  text: "#1A2233",
-  textMuted: "#5B6478",
-  success: "#2F9E6E",
-  successTint: "#E3F5EC",
-  danger: "#D64545",
-  dangerTint: "#FBE9E9",
+  /** The split chosen earlier, so reopening the screen shows what the user set. */
+  initial?: SplitSelection;
+  onDone: (selection: SplitSelection) => void;
 };
 
 const MODES: { key: SplitMode; label: string }[] = [
@@ -54,10 +40,24 @@ function initials(name: string): string {
   return name.trim().charAt(0).toUpperCase();
 }
 
-export function SplitEditor({ totalCents, members, payerId, onDone }: Props) {
-  const [mode, setMode] = useState<SplitMode>("equal");
-  const [amountText, setAmountText] = useState<Record<string, string>>({});
-  const [percentText, setPercentText] = useState<Record<string, string>>({});
+export function SplitEditor({
+  totalCents,
+  members,
+  payerId,
+  initial,
+  onDone,
+}: Props) {
+  const [mode, setMode] = useState<SplitMode>(initial?.mode ?? "equal");
+  const [amountText, setAmountText] = useState<Record<string, string>>(() =>
+    initial?.mode === "amounts"
+      ? Object.fromEntries(
+          initial.shares.map((s) => [s.memberId, (s.cents / 100).toFixed(2)]),
+        )
+      : {},
+  );
+  const [percentText, setPercentText] = useState<Record<string, string>>(
+    initial?.percentText ?? {},
+  );
   const [focusedId, setFocusedId] = useState<string | null>(null);
 
   const ids = useMemo(() => members.map((m) => m.id), [members]);
@@ -275,7 +275,7 @@ export function SplitEditor({ totalCents, members, payerId, onDone }: Props) {
           accessibilityRole="button"
           accessibilityState={{ disabled: !result.isValid }}
           disabled={!result.isValid}
-          onPress={() => onDone(mode, result.shares)}
+          onPress={() => onDone({ mode, shares: result.shares, percentText })}
           style={({ pressed }) => [
             styles.button,
             !result.isValid && styles.buttonDisabled,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  buttonPressed: { backgroundColor: "#2F59AD" },
+  buttonPressed: { backgroundColor: colors.primaryPressed },
   buttonDisabled: { backgroundColor: colors.surfaceAlt },
   buttonText: { fontSize: 15, fontWeight: "600", color: colors.onPrimary },
   buttonTextDisabled: { color: colors.textMuted },
