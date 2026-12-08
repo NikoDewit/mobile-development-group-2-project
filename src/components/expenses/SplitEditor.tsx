@@ -1,3 +1,36 @@
+/*
+ * File: SplitEditor.tsx
+ * Author: Niko
+ *
+ * The split screen body (Figma 2.3 and 2.4): choose how an expense is shared between members.
+ * Props: totalCents (the expense total), members, payerId (gets any leftover cent), initial
+ * (the split chosen earlier, so reopening shows it), currentUserId (adds "(you)" to that member's
+ * name) and onDone (called with the chosen split once the shares add up).
+ * It has three modes: Equal, Amounts and Percent. The maths lives in lib/expenses/split.ts;
+ * this file only handles typing, the assigned bar and the banner. Done stays disabled until
+ * the shares add up to the total (ADR-005).
+ * Colours, text styles and spacing come from useTheme().
+ */
+
+import { Avatar } from "@/components/Avatar";
+import { Button } from "@/components/Button";
+import { Banner } from "@/components/expenses/Banner";
+import { ScreenFooter } from "@/components/expenses/ScreenFooter";
+import { ProgressBar } from "@/components/ProgressBar";
+import { useTheme } from "@/constants/theme";
+import {
+  memberLabel,
+  type Member,
+  type SplitMode,
+  type SplitSelection,
+} from "@/lib/expenses/draft";
+import {
+  formatCents,
+  splitByAmounts,
+  splitByPercent,
+  splitEqual,
+  toCents,
+} from "@/lib/expenses/split";
 import { useMemo, useState } from "react";
 import {
   Pressable,
@@ -7,24 +40,13 @@ import {
   TextInput,
   View,
 } from "react-native";
-import type {
-  Member,
-  SplitMode,
-  SplitSelection,
-} from "../../lib/expenses/draft";
-import {
-  formatCents,
-  splitByAmounts,
-  splitByPercent,
-  splitEqual,
-  toCents,
-} from "../../lib/expenses/split";
-import { colors } from "./tempColors";
 
+// Types
 type Props = {
   totalCents: number;
   members: Member[];
   payerId: string;
+  currentUserId: string;
   /** The split chosen earlier, so reopening the screen shows what the user set. */
   initial?: SplitSelection;
   onDone: (selection: SplitSelection) => void;
@@ -36,17 +58,17 @@ const MODES: { key: SplitMode; label: string }[] = [
   { key: "percent", label: "Percent" },
 ];
 
-function initials(name: string): string {
-  return name.trim().charAt(0).toUpperCase();
-}
-
+// Component
 export function SplitEditor({
   totalCents,
   members,
   payerId,
+  currentUserId,
   initial,
   onDone,
 }: Props) {
+  const { colors, typography, spacing, radius, sizes } = useTheme();
+
   const [mode, setMode] = useState<SplitMode>(initial?.mode ?? "equal");
   const [amountText, setAmountText] = useState<Record<string, string>>(() =>
     initial?.mode === "amounts"
@@ -67,6 +89,7 @@ export function SplitEditor({
     0,
   );
 
+  // The split for the current mode (shares, how much is assigned, and whether it is valid)
   const result = useMemo(() => {
     if (mode === "equal") {
       return splitEqual(totalCents, ids, payerId);
@@ -99,14 +122,13 @@ export function SplitEditor({
   const shareFor = (id: string) =>
     result.shares.find((s) => s.memberId === id)?.cents ?? 0;
 
-  // Progress bar and banner text depend on the mode.
-  const ratio =
+  // Bar and banner text depend on the mode
+  const assignedPercent =
     mode === "percent"
-      ? percentTotal / 100
+      ? percentTotal
       : totalCents > 0
-        ? result.assignedCents / totalCents
+        ? (result.assignedCents / totalCents) * 100
         : 0;
-  const barColor = result.isValid ? colors.success : colors.danger;
 
   let bannerText = "";
   if (result.isValid) {
@@ -119,14 +141,37 @@ export function SplitEditor({
     bannerText = `Shares must add up to ${formatCents(totalCents)} (${formatCents(Math.abs(diff))} ${diff > 0 ? "remaining" : "over"})`;
   }
 
+  // Shared look for the amount and percent boxes
+  const inputStyle = (id: string) => [
+    typography.body,
+    styles.input,
+    {
+      minHeight: sizes.minTouchTarget,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.input,
+      backgroundColor: colors.surfaceAlt,
+      borderColor: focusedId === id ? colors.primary : "transparent",
+      color: colors.text,
+    },
+  ];
+
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={{ padding: spacing.screen, gap: spacing.lg }}
         keyboardShouldPersistTaps="handled"
       >
         {/* Segmented control */}
-        <View style={styles.segmented}>
+        <View
+          style={[
+            styles.segmented,
+            {
+              backgroundColor: colors.surfaceAlt,
+              borderRadius: radius.input,
+              padding: spacing.xs,
+            },
+          ]}
+        >
           {MODES.map(({ key, label }) => {
             const active = mode === key;
             return (
@@ -135,12 +180,19 @@ export function SplitEditor({
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => selectMode(key)}
-                style={[styles.segment, active && styles.segmentActive]}
+                style={[
+                  styles.segment,
+                  {
+                    minHeight: sizes.minTouchTarget,
+                    borderRadius: radius.input - spacing.xs,
+                  },
+                  active && { backgroundColor: colors.surface },
+                ]}
               >
                 <Text
                   style={[
-                    styles.segmentText,
-                    active && styles.segmentTextActive,
+                    typography.label,
+                    { color: active ? colors.text : colors.textMuted },
                   ]}
                 >
                   {label}
@@ -151,36 +203,57 @@ export function SplitEditor({
         </View>
 
         {/* Member rows */}
-        <View style={styles.card}>
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: radius.card,
+            paddingHorizontal: spacing.card,
+          }}
+        >
           {members.map((member, index) => (
             <View
               key={member.id}
-              style={[styles.row, index > 0 && styles.rowDivider]}
+              style={[
+                styles.row,
+                { gap: spacing.md },
+                index > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: colors.border,
+                },
+              ]}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initials(member.name)}</Text>
-              </View>
+              <Avatar name={member.name} colorIndex={index} size={36} />
               <View style={styles.nameBlock}>
-                <Text style={styles.name}>
-                  {member.name}
-                  {member.id === payerId ? " (paid)" : ""}
+                <Text style={[typography.body, { color: colors.text }]}>
+                  {memberLabel(member, currentUserId)}
+                  {member.id === payerId ? " · paid" : ""}
                 </Text>
                 {mode === "percent" && (
-                  <Text style={styles.caption}>
+                  <Text
+                    style={[typography.caption, { color: colors.textMuted }]}
+                  >
                     {formatCents(shareFor(member.id))}
                   </Text>
                 )}
               </View>
 
               {mode === "equal" && (
-                <Text style={styles.amount}>
+                <Text
+                  style={[
+                    typography.body,
+                    styles.tabular,
+                    { color: colors.text },
+                  ]}
+                >
                   {formatCents(shareFor(member.id))}
                 </Text>
               )}
 
               {mode === "amounts" && (
                 <View style={styles.inputWrap}>
-                  <Text style={styles.inputAffix}>$</Text>
+                  <Text style={[typography.body, { color: colors.textMuted }]}>
+                    $
+                  </Text>
                   <TextInput
                     accessibilityLabel={`${member.name}'s share in dollars`}
                     keyboardType="decimal-pad"
@@ -190,10 +263,7 @@ export function SplitEditor({
                     }
                     onFocus={() => setFocusedId(member.id)}
                     onBlur={() => setFocusedId(null)}
-                    style={[
-                      styles.input,
-                      focusedId === member.id && styles.inputFocused,
-                    ]}
+                    style={inputStyle(member.id)}
                   />
                 </View>
               )}
@@ -207,16 +277,18 @@ export function SplitEditor({
                     placeholderTextColor={colors.textMuted}
                     value={percentText[member.id] ?? ""}
                     onChangeText={(text) =>
-                      setPercentText((prev) => ({ ...prev, [member.id]: text }))
+                      setPercentText((prev) => ({
+                        ...prev,
+                        [member.id]: text,
+                      }))
                     }
                     onFocus={() => setFocusedId(member.id)}
                     onBlur={() => setFocusedId(null)}
-                    style={[
-                      styles.input,
-                      focusedId === member.id && styles.inputFocused,
-                    ]}
+                    style={inputStyle(member.id)}
                   />
-                  <Text style={styles.inputAffix}>%</Text>
+                  <Text style={[typography.body, { color: colors.textMuted }]}>
+                    %
+                  </Text>
                 </View>
               )}
             </View>
@@ -224,162 +296,59 @@ export function SplitEditor({
         </View>
 
         {mode === "equal" ? (
-          <Text style={styles.note}>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>
             Equal splits round to the cent. Any leftover cent goes to the payer
             so the total always matches.
           </Text>
         ) : (
           <>
-            {/* Assigned bar */}
-            <View style={styles.assignedRow}>
-              <Text style={styles.caption}>Assigned</Text>
-              <Text style={styles.caption}>
-                {mode === "percent"
-                  ? `${percentTotal.toFixed(2)}% of 100%`
-                  : `${formatCents(result.assignedCents)} of ${formatCents(totalCents)}`}
-              </Text>
-            </View>
-            <View style={styles.track}>
-              <View
-                style={[
-                  styles.fill,
-                  {
-                    width: `${Math.min(Math.max(ratio, 0), 1) * 100}%`,
-                    backgroundColor: barColor,
-                  },
-                ]}
+            {/* Assigned bar: green when the shares add up, red otherwise */}
+            <View style={{ gap: spacing.sm }}>
+              <View style={styles.assignedRow}>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>
+                  Assigned
+                </Text>
+                <Text style={[typography.caption, { color: colors.textMuted }]}>
+                  {mode === "percent"
+                    ? `${percentTotal.toFixed(2)}% of 100%`
+                    : `${formatCents(result.assignedCents)} of ${formatCents(totalCents)}`}
+                </Text>
+              </View>
+              <ProgressBar
+                percent={assignedPercent}
+                tone={result.isValid ? "success" : "danger"}
+                height={6}
               />
             </View>
-            <View
-              accessibilityLiveRegion="polite"
-              style={[
-                styles.banner,
-                {
-                  backgroundColor: result.isValid
-                    ? colors.successTint
-                    : colors.dangerTint,
-                },
-              ]}
-            >
-              <Text style={[styles.bannerText, { color: barColor }]}>
-                {bannerText}
-              </Text>
-            </View>
+            <Banner
+              tone={result.isValid ? "success" : "danger"}
+              message={bannerText}
+            />
           </>
         )}
       </ScrollView>
 
       {/* Done: disabled until the shares add up (ADR-005) */}
-      <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !result.isValid }}
+      <ScreenFooter>
+        <Button
+          title="Done"
           disabled={!result.isValid}
           onPress={() => onDone({ mode, shares: result.shares, percentText })}
-          style={({ pressed }) => [
-            styles.button,
-            !result.isValid && styles.buttonDisabled,
-            pressed && result.isValid && styles.buttonPressed,
-          ]}
-        >
-          <Text
-            style={[
-              styles.buttonText,
-              !result.isValid && styles.buttonTextDisabled,
-            ]}
-          >
-            Done
-          </Text>
-        </Pressable>
-      </View>
+        />
+      </ScreenFooter>
     </View>
   );
 }
 
+// Static styles
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 16 },
-  segmented: {
-    flexDirection: "row",
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: 12,
-    padding: 4,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-  },
-  segmentActive: { backgroundColor: colors.surface },
-  segmentText: { fontSize: 15, color: colors.textMuted },
-  segmentTextActive: { color: colors.text, fontWeight: "600" },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 64,
-    gap: 12,
-  },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { color: colors.onPrimary, fontWeight: "600" },
+  screen: { flex: 1 },
+  segmented: { flexDirection: "row" },
+  segment: { flex: 1, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", alignItems: "center", minHeight: 64 },
   nameBlock: { flex: 1 },
-  name: { fontSize: 15, color: colors.text },
-  caption: { fontSize: 12, color: colors.textMuted },
-  amount: { fontSize: 15, color: colors.text, fontVariant: ["tabular-nums"] },
+  tabular: { fontVariant: ["tabular-nums"] },
   inputWrap: { flexDirection: "row", alignItems: "center", gap: 4 },
-  inputAffix: { fontSize: 15, color: colors.textMuted },
-  input: {
-    minWidth: 84,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "transparent",
-    backgroundColor: colors.surfaceAlt,
-    fontSize: 15,
-    color: colors.text,
-    textAlign: "right",
-  },
-  inputFocused: { borderColor: colors.primary },
-  note: { fontSize: 12, color: colors.textMuted },
+  input: { minWidth: 84, borderWidth: 1, textAlign: "right" },
   assignedRow: { flexDirection: "row", justifyContent: "space-between" },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-    overflow: "hidden",
-    marginTop: -8,
-  },
-  fill: { height: 6, borderRadius: 3 },
-  banner: { borderRadius: 12, padding: 12 },
-  bannerText: { fontSize: 13 },
-  footer: { padding: 20, backgroundColor: colors.background },
-  button: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonPressed: { backgroundColor: colors.primaryPressed },
-  buttonDisabled: { backgroundColor: colors.surfaceAlt },
-  buttonText: { fontSize: 15, fontWeight: "600", color: colors.onPrimary },
-  buttonTextDisabled: { color: colors.textMuted },
 });
