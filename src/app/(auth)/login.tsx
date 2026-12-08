@@ -8,7 +8,7 @@ import { colors } from "@/constants/colors";
 import { signInWithEmail } from "@/services/auth";
 import { Link } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function LoginScreen() {
@@ -41,7 +41,12 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.screen}>
       {/* logo, app name and tagline */}
       <View style={styles.header}>
-        <Text style={styles.logo}>LOGO</Text>
+        {/* app logo from the assets folder */}
+        <Image
+          source={require("../../../assets/images/potluck-logo.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
         <Text style={styles.title}>PotLuck</Text>
         <Text style={styles.subtitle}>
           Split costs and track budgets with your people.
@@ -111,9 +116,8 @@ const styles = StyleSheet.create({
     marginTop: 64,
   },
   logo: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.text,
+    width: 72,
+    height: 72,
     marginBottom: 12,
   },
   title: {
