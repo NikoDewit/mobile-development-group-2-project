@@ -10,12 +10,9 @@
  * I will replace it with the real screen.
  */
 
-// import PlaceholderScreen from "@/components/Placeholder";
+import PlaceholderScreen from "@/components/Placeholder";
 
-// // Screen
-// export default function BudgetScreen() {
-//   return <PlaceholderScreen title="Budget" note="Screen 4.1, owned by Doug" />;
-// }
-
-// Temp placeholder in the placeholder budget so I can see the components I am working on
-export { default } from "@/app/component-preview";
+// Screen
+export default function BudgetScreen() {
+  return <PlaceholderScreen title="Budget" note="Screen 4.1, owned by Doug" />;
+}
