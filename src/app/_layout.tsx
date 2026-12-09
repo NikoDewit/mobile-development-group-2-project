@@ -65,6 +65,14 @@ function RootNavigator() {
         name="settle-up"
         options={{ headerShown: true, title: "Settle up" }}
       />
+      <Stack.Screen
+        name="etransfer"
+        options={{ headerShown: true, title: "E-transfer" }}
+      />
+      <Stack.Screen
+        name="payment-status"
+        options={{ headerShown: true, title: "Payment status" }}
+      />
     </Stack>
   );
 }

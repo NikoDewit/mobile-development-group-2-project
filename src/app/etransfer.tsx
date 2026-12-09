@@ -243,6 +243,28 @@ export default function ETransferScreen() {
             </Text>
           </Pressable>
         ) : null}
+
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: "/payment-status",
+              params: { settlementId },
+            })
+          }
+          disabled={!settlementId}
+          style={[
+            styles.shareButton,
+            {
+              backgroundColor: colors.primary,
+              borderRadius: radius.button,
+              opacity: settlementId ? 1 : 0.5,
+            },
+          ]}
+        >
+          <Text style={[typography.label, { color: colors.onPrimary }]}>
+            I've sent the e-transfer
+          </Text>
+        </Pressable>
       </View>
     </ScrollView>
   );
