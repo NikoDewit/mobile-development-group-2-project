@@ -13,6 +13,7 @@
 
 import type { Expense, ExpensePayload } from "../lib/expenses/draft";
 import { CURRENT_USER_ID, SEED_EXPENSES } from "../lib/expenses/mockData";
+import { supabase } from "../utils/supabase";
 
 // In-memory stand-in for the database
 let expenses: Expense[] = [...SEED_EXPENSES];
@@ -27,13 +28,13 @@ export async function getExpense(id: string): Promise<Expense | null> {
   return expenses.find((e) => e.id === id) ?? null;
 }
 
-// Write
 export async function createExpense(payload: ExpensePayload): Promise<Expense> {
   // created_by is the signed-in user's id from the auth session
+  const { data } = await supabase.auth.getSession();
   const expense: Expense = {
     ...payload,
     id: `local-${nextId++}`,
-    createdBy: CURRENT_USER_ID,
+    createdBy: data.session?.user.id ?? CURRENT_USER_ID,
   };
   expenses = [...expenses, expense];
   return expense;

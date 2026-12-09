@@ -3,7 +3,7 @@
  * Author: Niko
  *
  * The expense detail screen (Figma 2.7), opened by tapping a row in the expense history.
- * It takes the expense id from the URL (for example /expense/seed-1).
+ * It takes the expense id from the URL (for example /expense/12).
  * Shows the category, description, amount, who paid and when, how it was split between members,
  * and what you owe or are owed for this expense. The person who added or paid it also gets
  * Edit (opens the Add expense form pre-filled) and Delete (asks first, then removes it and goes back).
@@ -30,9 +30,10 @@ import {
   positionCents,
   splitTypeLabel,
 } from "@/lib/expenses/expenseView";
-import { CURRENT_USER_ID, getGroup } from "@/lib/expenses/mockData";
 import { formatCents } from "@/lib/expenses/split";
 import { useExpense } from "@/lib/expenses/useExpense";
+import { useExpenseGroup } from "@/lib/expenses/useExpenseGroup";
+import { useAuth } from "@/providers/AuthProvider";
 import { deleteExpense } from "@/services/expenses";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -50,16 +51,24 @@ import {
 export default function ExpenseDetailScreen() {
   const router = useRouter();
   const { colors, typography, spacing, radius } = useTheme();
-  // id from the URL, for example /expense/seed-1
+  // id from the URL, for example /expense/12
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? "";
   const { expense, isLoading, error, reload } = useExpense(id);
+  // The group comes from the expense, so it loads once the expense has
+  const {
+    group,
+    isLoading: groupLoading,
+    error: groupError,
+  } = useExpenseGroup(expense?.groupId ?? "");
 
   const [showDelete, setShowDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Loading, error and not-found states
-  if (isLoading) {
+  if (isLoading || groupLoading) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.primary} />
@@ -67,7 +76,8 @@ export default function ExpenseDetailScreen() {
     );
   }
 
-  if (error) {
+  const loadError = error ?? groupError;
+  if (loadError) {
     return (
       <View
         style={[
@@ -79,13 +89,13 @@ export default function ExpenseDetailScreen() {
           },
         ]}
       >
-        <Banner tone="danger" message={error} />
+        <Banner tone="danger" message={loadError} />
         <Button title="Try again" variant="secondary" onPress={reload} />
       </View>
     );
   }
 
-  if (!expense) {
+  if (!expense || !group) {
     return (
       <View
         style={[
@@ -110,10 +120,9 @@ export default function ExpenseDetailScreen() {
   }
 
   // Everything below is for an expense that was found
-  const group = getGroup(expense.groupId);
-  const payerName = nameFor(group.members, expense.payerId, CURRENT_USER_ID);
-  const position = positionCents(expense, CURRENT_USER_ID);
-  const canEdit = canEditExpense(expense, CURRENT_USER_ID);
+  const payerName = nameFor(group.members, expense.payerId, currentUserId);
+  const position = positionCents(expense, currentUserId);
+  const canEdit = canEditExpense(expense, currentUserId);
 
   async function handleDelete() {
     if (!expense) return;
@@ -226,7 +235,7 @@ export default function ExpenseDetailScreen() {
                       { color: colors.text },
                     ]}
                   >
-                    {memberLabel(member, CURRENT_USER_ID)}
+                    {memberLabel(member, currentUserId)}
                     {member.id === expense.payerId ? " · paid" : ""}
                   </Text>
                   <Text
@@ -265,7 +274,7 @@ export default function ExpenseDetailScreen() {
             { color: colors.textMuted },
           ]}
         >
-          Added by {nameFor(group.members, expense.createdBy, CURRENT_USER_ID)}
+          Added by {nameFor(group.members, expense.createdBy, currentUserId)}
         </Text>
       </ScrollView>
 
@@ -300,7 +309,7 @@ export default function ExpenseDetailScreen() {
           expense,
           group.members,
           group.name,
-          CURRENT_USER_ID,
+          currentUserId,
         )}
         isDeleting={isDeleting}
         onCancel={() => setShowDelete(false)}
