@@ -10,6 +10,7 @@
  * from Supabase, then uses calculateBalances() to determine balances.
  *
  * Users can select a member to open their individual balance screen.
+ * Recipients can view and open pending incoming payments.
  * Supports loading, error and empty states.
  */
 
@@ -36,12 +37,22 @@ type PersonBalance = {
   balanceCents: number;
 };
 
+type IncomingPayment = {
+  id: number;
+  amountCents: number;
+  payerName: string;
+  groupName: string;
+};
+
 export default function BalancesScreen() {
   const { user } = useAuth();
   const { colors, typography, spacing, radius } = useTheme();
   const router = useRouter();
 
   const [people, setPeople] = useState<PersonBalance[]>([]);
+  const [incomingPayments, setIncomingPayments] = useState<IncomingPayment[]>(
+    [],
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,12 +60,71 @@ export default function BalancesScreen() {
   const loadBalances = useCallback(async () => {
     if (!user) {
       setPeople([]);
+      setIncomingPayments([]);
       setIsLoading(false);
       return;
     }
 
     try {
       setError(null);
+
+      // Retrieve pending settlements addressed to the current user.
+      const { data: pendingPayments, error: pendingError } = await supabase
+        .from("settlements")
+        .select("id, amount_cents, from_user, group_id")
+        .eq("to_user", user.id)
+        .eq("status", "pending");
+
+      if (pendingError) throw pendingError;
+
+      // Retrieve payer names and group names for incoming payments.
+      const payerIds = [
+        ...new Set((pendingPayments ?? []).map((payment) => payment.from_user)),
+      ];
+
+      const paymentGroupIds = [
+        ...new Set((pendingPayments ?? []).map((payment) => payment.group_id)),
+      ];
+
+      let payerProfiles: { id: string; full_name: string | null }[] = [];
+      let paymentGroups: { id: number; name: string }[] = [];
+
+      if (payerIds.length > 0) {
+        const { data, error: payerError } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", payerIds);
+
+        if (payerError) throw payerError;
+        payerProfiles = data ?? [];
+      }
+
+      if (paymentGroupIds.length > 0) {
+        const { data, error: groupError } = await supabase
+          .from("groups")
+          .select("id, name")
+          .in("id", paymentGroupIds);
+
+        if (groupError) throw groupError;
+        paymentGroups = data ?? [];
+      }
+
+      const payerMap = new Map(
+        payerProfiles.map((profile) => [profile.id, profile.full_name]),
+      );
+
+      const groupMap = new Map(
+        paymentGroups.map((group) => [group.id, group.name]),
+      );
+
+      const formattedPayments = (pendingPayments ?? []).map((payment) => ({
+        id: payment.id,
+        amountCents: payment.amount_cents,
+        payerName: payerMap.get(payment.from_user) || "Group member",
+        groupName: groupMap.get(payment.group_id) || "Group",
+      }));
+
+      setIncomingPayments(formattedPayments);
 
       // Retrieve groups the current user belongs to.
       const { data: memberships, error: membershipError } = await supabase
@@ -330,6 +400,98 @@ export default function BalancesScreen() {
           </Text>
         </View>
       </View>
+
+      {/* Incoming pending payments */}
+      <Text
+        style={[
+          typography.heading,
+          {
+            color: colors.text,
+            marginTop: spacing.xl,
+            marginBottom: spacing.md,
+          },
+        ]}
+      >
+        Incoming payments
+      </Text>
+
+      {incomingPayments.length === 0 ? (
+        <View
+          style={[
+            styles.emptyCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.card,
+              marginBottom: spacing.md,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              typography.body,
+              { color: colors.textMuted, textAlign: "center" },
+            ]}
+          >
+            No pending payments waiting for you.
+          </Text>
+        </View>
+      ) : (
+        incomingPayments.map((payment) => (
+          <Pressable
+            key={payment.id}
+            onPress={() =>
+              router.push({
+                pathname: "/payment-status",
+                params: { settlementId: String(payment.id) },
+              })
+            }
+            style={({ pressed }) => [
+              styles.personCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.card,
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+          >
+            <View style={styles.personInfo}>
+              <Text style={[typography.heading, { color: colors.text }]}>
+                {payment.payerName}
+              </Text>
+
+              <Text
+                style={[
+                  typography.caption,
+                  {
+                    color: colors.textMuted,
+                    marginTop: spacing.xs,
+                  },
+                ]}
+              >
+                {payment.groupName} · Pending payment
+              </Text>
+            </View>
+
+            <View style={styles.personAmount}>
+              <Text style={[typography.heading, { color: colors.success }]}>
+                {formatMoney(payment.amountCents)}
+              </Text>
+
+              <Text
+                style={{
+                  color: colors.textMuted,
+                  fontSize: 18,
+                  marginLeft: spacing.sm,
+                }}
+              >
+                ›
+              </Text>
+            </View>
+          </Pressable>
+        ))
+      )}
 
       {/* Individual outstanding balances */}
       <Text
