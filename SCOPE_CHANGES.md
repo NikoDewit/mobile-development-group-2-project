@@ -20,3 +20,13 @@ Everyone adds their own changes here.
 - **No "already in this group" message** (1.9). Joining twice is safe, so it just opens the group.
 - **Editing your name happens right in the profile card** (1.11) instead of on its own screen. It's simpler, and you can only change your name anyway, since the database doesn't let you change your sign-in email.
 - **No "are you sure?" when leaving create group** (1.7). The form only has one box, so it wasn't worth it for the MVP.
+
+## Expenses
+
+- **Date is changed with previous and next day arrows** (2.1) instead of a date picker. The arrows work the same on Android and iOS and don't need an extra library.
+- **The Group row can't be tapped** (2.1). An expense is added from a group, so the group is already chosen and stays fixed.
+- **No group balance on "Expense added"** (2.5). The balance depends on the balances feature, so we show the amount, who paid, your share and the budget warning only.
+- **Delete is a filled red button** (2.7) instead of a text link. It matches the shared danger button and is easier to see.
+- **No "last edited" time on the expense detail** (2.7). "Added by" is shown, but the database doesn't store when an expense was changed.
+- **Editing an expense isn't one all-or-nothing save.** An update changes the expense and then its shares in separate requests, so a network failure in the middle could leave old shares behind. Making it a single step would need a database function, so we left it for after the MVP.
+- **Added a spending chart** (2.6) that isn't in the Figma. The expense history starts with a bar chart of spending by category, drawn with plain React Native views, so there's no chart library to install.
