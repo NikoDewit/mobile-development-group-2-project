@@ -14,7 +14,6 @@ import { ScreenFooter } from "@/components/expenses/ScreenFooter";
 import { useTheme } from "@/constants/theme";
 import { memberLabel } from "@/lib/expenses/draft";
 import { useExpenseDraft } from "@/lib/expenses/ExpenseDraftContext";
-import { CURRENT_USER_ID, getGroup } from "@/lib/expenses/mockData";
 import { formatCents, toCents } from "@/lib/expenses/split";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useRouter } from "expo-router";
@@ -25,8 +24,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 export default function PayerScreen() {
   const router = useRouter();
   const { colors, typography, spacing, radius, sizes } = useTheme();
-  const { draft, updateDraft } = useExpenseDraft();
-  const group = getGroup(draft.groupId);
+  const { draft, updateDraft, group, currentUserId } = useExpenseDraft();
   // Held locally so Back leaves the payer unchanged; Done saves the choice.
   const [selectedId, setSelectedId] = useState(draft.payerId);
 
@@ -46,7 +44,7 @@ export default function PayerScreen() {
             { backgroundColor: colors.surface, borderRadius: radius.card },
           ]}
         >
-          {group.members.map((member, index) => {
+          {(group?.members ?? []).map((member, index) => {
             const selected = member.id === selectedId;
             return (
               <Pressable
@@ -68,7 +66,7 @@ export default function PayerScreen() {
                 <Text
                   style={[typography.body, styles.name, { color: colors.text }]}
                 >
-                  {memberLabel(member, CURRENT_USER_ID)}
+                  {memberLabel(member, currentUserId)}
                 </Text>
                 <Ionicons
                   name={selected ? "radio-button-on" : "radio-button-off"}
