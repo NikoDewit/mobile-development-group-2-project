@@ -7,7 +7,7 @@
  * On load, getMyBudget checks for an existing budget: if one exists the form is pre-filled (edit mode),
  * otherwise it starts empty (create mode). The user enters a dollar limit and picks weekly, monthly or never;
  * the amount is validated and converted to cents before saveBudget stores it. In edit mode, a Remove button
- * opens the confirmation dialog (4.4). After a save or removal, the screen returns to the previous one.
+ * opens a confirmation alert. After a save or removal, the screen returns to the previous one.
  */
 
 import { useEffect, useState } from "react";
@@ -83,7 +83,7 @@ export default function EditBudgetScreen() {
     router.back(); // 4.1 / 4.2 reload on focus, so they show the new limit
   }
 
-  // TEMP remove confirmation (stands in for screen 4.4)
+  // Confirm removal of the budget
   function confirmRemove() {
     Alert.alert("Remove this budget?", "Spending history stays in the group; only the limit is removed.", [
       { text: "Cancel", style: "cancel" },

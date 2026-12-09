@@ -66,6 +66,16 @@ function RootNavigator() {
         name="settle-up"
         options={{ headerShown: true, title: "Settle up" }}
       />
+      {/* budget detail (4.2), the title gets set to the group's name on the screen itself */}
+      <Stack.Screen
+        name="budget/[groupId]"
+        options={{ headerShown: true, title: "Budget" }}
+      />
+      {/* set or edit budget (4.3), the title gets set on the screen (Set budget / Edit budget) */}
+      <Stack.Screen
+        name="budget/edit"
+        options={{ headerShown: true, title: "Budget" }}
+      />
       {/* invite screen (1.8), the title gets set to the group's name on the screen itself */}
       <Stack.Screen
         name="invite/[id]"
