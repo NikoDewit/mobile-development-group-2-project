@@ -85,12 +85,15 @@ export async function getMyPeriodShares(
   const userId = await getMyUserId();
   if (!userId) return { data: null, error: "You're signed out." };
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("expense_splits")
     .select("share_cents, expenses!inner(id, description, category, spent_on, group_id)")
     .eq("user_id", userId)
-    .eq("expenses.group_id", groupId)
-    .gte("expenses.spent_on", getPeriodStartDate(period));
+    .eq("expenses.group_id", groupId);
+  // a budget that never resets has no start date, so every expense counts
+  const startDate = getPeriodStartDate(period);
+  if (startDate) query = query.gte("expenses.spent_on", startDate);
+  const { data, error } = await query;
 
   if (error) return { data: null, error: "Couldn't load this period's expenses." };
 

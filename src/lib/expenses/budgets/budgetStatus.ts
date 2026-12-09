@@ -8,11 +8,12 @@
  * and returns the remaining amount, the whole-number percent used and a warning level.
  * The level is "warning" at 80% or more and "over" at 100% or more, compared with integers
  * so rounding never moves a threshold. getPeriodStartDate returns the first day of the
- * current week (Monday) or month as a local "YYYY-MM-DD" string.
+ * current week (Monday) or month as a local "YYYY-MM-DD" string, or null for a budget that
+ * never resets. periodLabel turns a period into text for the screens.
  */
 
 // Types
-export type BudgetPeriod = "weekly" | "monthly";
+export type BudgetPeriod = "weekly" | "monthly" | "never";
 export type BudgetLevel = "ok" | "warning" | "over";
 
 export type BudgetStatus = {
@@ -50,7 +51,10 @@ export function calculateBudgetStatus(
 }
 
 // Period start date
-export function getPeriodStartDate(period: BudgetPeriod, today: Date = new Date()): string {
+export function getPeriodStartDate(period: BudgetPeriod, today: Date = new Date()): string | null {
+  // never resets: no start date, so every expense counts
+  if (period === "never") return null;
+
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   if (period === "monthly") {
     start.setDate(1);
@@ -75,4 +79,9 @@ function toLocalDateString(date: Date): string {
 export function formatCents(cents: number): string {
   const sign = cents < 0 ? "-" : "";
   return `${sign}$${(Math.abs(cents) / 100).toFixed(2)}`;
+}
+
+// Period label: "weekly" / "monthly" / "no reset"
+export function periodLabel(period: BudgetPeriod): string {
+  return period === "never" ? "no reset" : period;
 }

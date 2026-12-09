@@ -69,7 +69,7 @@ create table public.budgets (
   user_id uuid not null references public.profiles(id) on delete cascade,
   category text,
   limit_cents integer not null check (limit_cents > 0),
-  period text not null default 'monthly' check (period in ('weekly', 'monthly')),
+  period text not null default 'monthly' check (period in ('weekly', 'monthly', 'never')),
   created_at timestamptz not null default now(),
   unique nulls not distinct (group_id, user_id, category)
 );

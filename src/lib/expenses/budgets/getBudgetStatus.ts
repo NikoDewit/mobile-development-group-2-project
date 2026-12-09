@@ -39,12 +39,14 @@ export async function getBudgetStatus(groupId: number): Promise<BudgetStatus | n
   const startDate = getPeriodStartDate(period);
 
   // Your shares this period ("your share only" rule)
-  const { data: splits, error: splitsError } = await supabase
+  let query = supabase
     .from("expense_splits")
     .select("share_cents, expenses!inner(group_id, spent_on)")
     .eq("user_id", user.id)
-    .eq("expenses.group_id", groupId)
-    .gte("expenses.spent_on", startDate);
+    .eq("expenses.group_id", groupId);
+  // a budget that never resets has no start date, so every expense counts
+  if (startDate) query = query.gte("expenses.spent_on", startDate);
+  const { data: splits, error: splitsError } = await query;
   if (splitsError) throw splitsError;
 
   const spentCents = (splits ?? []).reduce((sum, row) => sum + row.share_cents, 0);

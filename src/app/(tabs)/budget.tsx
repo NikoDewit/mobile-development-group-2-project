@@ -18,7 +18,7 @@ import { Card } from "@/components/Card";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { getBudgetOverview, GroupBudget } from "@/services/budgets";
-import { formatCents } from "@/lib/expenses/budgets/budgetStatus";
+import { formatCents, periodLabel } from "@/lib/expenses/budgets/budgetStatus";
 
 // Screen
 export default function BudgetScreen() {
@@ -72,7 +72,7 @@ export default function BudgetScreen() {
         {status ? (
           <>
             <Text style={[typography.caption, { color: colors.textMuted, marginTop: spacing.xs }]}>
-              {formatCents(status.spentCents)} of {formatCents(status.limitCents)} · {status.period}
+              {formatCents(status.spentCents)} of {formatCents(status.limitCents)} · {periodLabel(status.period)}
             </Text>
             <View style={{ marginVertical: spacing.sm }}>
               <ProgressBar percent={status.percent} />
