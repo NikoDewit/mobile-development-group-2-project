@@ -1,5 +1,10 @@
-// root layout, wraps the app in AuthProvider and acts as the session guard
-// logged out users get sent to the login screens, logged in users get sent into the app
+/*
+ * Author: Daniel Carpintero
+ * Date: 2026-12-08
+ *
+ * Root layout, wraps the app in AuthProvider and acts as the session guard.
+ * Logged out users get sent to the login screens, logged in users get sent into the app.
+ */
 
 import { useTheme } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/providers/AuthProvider";
@@ -45,31 +50,51 @@ function RootNavigator() {
     >
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="(auth)" />
+
       <Stack.Screen
         name="create-group"
         options={{ headerShown: true, title: "New group" }}
       />
+
       {/* join a group (1.9), opens on top of the tabs like create group */}
       <Stack.Screen
         name="join-group"
         options={{ headerShown: true, title: "Join a group" }}
       />
+
       <Stack.Screen
         name="expenses"
         options={{ headerShown: true, title: "Expense history" }}
       />
+
       <Stack.Screen
         name="balance/[userId]"
-        options={{ headerShown: true, title: "Balance" }}
+        options={{
+          headerShown: true,
+          title: "Balance",
+          headerBackTitle: "Balances",
+        }}
       />
+
       <Stack.Screen
         name="settle-up"
         options={{ headerShown: true, title: "Settle up" }}
       />
+
       {/* invite screen (1.8), the title gets set to the group's name on the screen itself */}
       <Stack.Screen
         name="invite/[id]"
         options={{ headerShown: true, title: "Invite" }}
+      />
+
+      <Stack.Screen
+        name="etransfer"
+        options={{ headerShown: true, title: "E-transfer" }}
+      />
+
+      <Stack.Screen
+        name="payment-status"
+        options={{ headerShown: true, title: "Payment status" }}
       />
     </Stack>
   );

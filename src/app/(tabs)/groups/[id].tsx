@@ -65,7 +65,12 @@ export default function GroupDetailsScreen() {
           headerRight: () =>
             group ? (
               <Pressable
-                onPress={() => router.push(`/invite/${group.id}`)}
+                onPress={() =>
+                  router.push({
+                    pathname: "/invite/[id]",
+                    params: { id: String(group.id) },
+                  })
+                }
                 hitSlop={8}
               >
                 <Text style={styles.inviteLink}>Invite</Text>
