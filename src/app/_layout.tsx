@@ -49,6 +49,11 @@ function RootNavigator() {
         name="create-group"
         options={{ headerShown: true, title: "New group" }}
       />
+      {/* join a group (1.9), opens on top of the tabs like create group */}
+      <Stack.Screen
+        name="join-group"
+        options={{ headerShown: true, title: "Join a group" }}
+      />
       <Stack.Screen
         name="expenses"
         options={{ headerShown: true, title: "Expense history" }}
@@ -60,6 +65,11 @@ function RootNavigator() {
       <Stack.Screen
         name="settle-up"
         options={{ headerShown: true, title: "Settle up" }}
+      />
+      {/* invite screen (1.8), the title gets set to the group's name on the screen itself */}
+      <Stack.Screen
+        name="invite/[id]"
+        options={{ headerShown: true, title: "Invite" }}
       />
     </Stack>
   );
