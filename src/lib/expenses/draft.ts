@@ -2,6 +2,9 @@ import { splitEqual, toCents, type Share } from "./split";
 
 export type Member = { id: string; name: string };
 
+/** A group as the expense screens need it: id as text, and its members. */
+export type ExpenseGroup = { id: string; name: string; members: Member[] };
+
 export type SplitMode = "equal" | "amounts" | "percent";
 
 /** What the user chose on the split screen. */

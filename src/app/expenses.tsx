@@ -3,7 +3,8 @@
  * Author: Niko
  *
  * The expense history screen for one group (Figma 2.6), opened from Group details.
- * It takes the group in the URL (for example /expenses?groupId=banff).
+ * It takes the group in the URL (for example /expenses?groupId=3); without one it uses the
+ * user's most recent group.
  * Shows the group's expenses grouped by date, newest first, with filter chips (All, You paid,
  * Category), the count and total, and for each expense whether you owe or lent. One filter is
  * active at a time. Tapping a row opens the expense detail screen. It also shows loading, error,
@@ -27,11 +28,13 @@ import {
   uniqueCategories,
   type ExpenseFilter,
 } from "@/lib/expenses/expenseView";
-import { CURRENT_USER_ID, GROUPS, getGroup } from "@/lib/expenses/mockData";
 import { formatCents } from "@/lib/expenses/split";
+import { useExpenseGroup } from "@/lib/expenses/useExpenseGroup";
 import { useGroupExpenses } from "@/lib/expenses/useGroupExpenses";
+import { useAuth } from "@/providers/AuthProvider";
+import { getMyGroups } from "@/services/groups";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -54,11 +57,40 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 export default function ExpensesScreen() {
   const router = useRouter();
   const { colors, typography, spacing, sizes } = useTheme();
-  // Opened with /expenses?groupId=banff
+  // Opened with /expenses?groupId=3
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
-  const group = getGroup(groupId ?? GROUPS[0].id);
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? "";
 
-  const { expenses, isLoading, error, reload } = useGroupExpenses(group.id);
+  // Without a groupId in the URL, use the most recent group
+  const [fallbackId, setFallbackId] = useState("");
+  const [isResolving, setIsResolving] = useState(!groupId);
+  useEffect(() => {
+    if (groupId) return;
+    let cancelled = false;
+
+    async function pickGroup() {
+      const result = await getMyGroups();
+      if (cancelled) return;
+      const first = result.data?.[0];
+      if (first) setFallbackId(String(first.id));
+      setIsResolving(false);
+    }
+
+    void pickGroup();
+    return () => {
+      cancelled = true;
+    };
+  }, [groupId]);
+  const activeGroupId = groupId ?? fallbackId;
+
+  const {
+    group,
+    isLoading: groupLoading,
+    error: groupError,
+  } = useExpenseGroup(activeGroupId);
+  const { expenses, isLoading, error, reload } =
+    useGroupExpenses(activeGroupId);
 
   const [filterKey, setFilterKey] = useState<FilterKey>("all");
   const [category, setCategory] = useState<string | null>(null);
@@ -71,7 +103,7 @@ export default function ExpensesScreen() {
         ? { kind: "paid" }
         : { kind: "all" };
 
-  const visible = filterExpenses(expenses, filter, CURRENT_USER_ID);
+  const visible = filterExpenses(expenses, filter, currentUserId);
   const sections = groupByDate(visible);
 
   // Filter chips, category chips and the count / total line
@@ -123,7 +155,7 @@ export default function ExpensesScreen() {
           No expenses yet
         </Text>
         <Text style={[typography.caption, { color: colors.textMuted }]}>
-          Add the first one for {group.name}.
+          Add the first one for {group?.name ?? "this group"}.
         </Text>
         <Button
           title="Add expense"
@@ -131,7 +163,7 @@ export default function ExpensesScreen() {
           onPress={() =>
             router.push({
               pathname: "/expense/add",
-              params: { groupId: group.id },
+              params: { groupId: activeGroupId },
             })
           }
         />
@@ -144,7 +176,8 @@ export default function ExpensesScreen() {
       </View>
     );
 
-  if (isLoading) {
+  // Loading, error and no-group states
+  if (isLoading || groupLoading || isResolving) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.primary} />
@@ -152,7 +185,8 @@ export default function ExpensesScreen() {
     );
   }
 
-  if (error) {
+  const loadError = error ?? groupError;
+  if (loadError) {
     return (
       <View
         style={[
@@ -164,8 +198,32 @@ export default function ExpensesScreen() {
           },
         ]}
       >
-        <Banner tone="danger" message={error} />
+        <Banner tone="danger" message={loadError} />
         <Button title="Try again" variant="secondary" onPress={reload} />
+      </View>
+    );
+  }
+
+  if (!group) {
+    return (
+      <View
+        style={[
+          styles.center,
+          {
+            backgroundColor: colors.background,
+            padding: spacing.screen,
+            gap: spacing.lg,
+          },
+        ]}
+      >
+        <Text style={[typography.heading, { color: colors.text }]}>
+          No group found
+        </Text>
+        <Button
+          title="Back"
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </View>
     );
   }
@@ -196,11 +254,11 @@ export default function ExpensesScreen() {
             </Text>
             <Card style={styles.sectionCard}>
               {section.data.map((expense, index) => {
-                const position = positionCents(expense, CURRENT_USER_ID);
+                const position = positionCents(expense, currentUserId);
                 const payerName = nameFor(
                   group.members,
                   expense.payerId,
-                  CURRENT_USER_ID,
+                  currentUserId,
                 );
                 return (
                   <Pressable

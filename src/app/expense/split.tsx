@@ -9,15 +9,13 @@
 
 import { SplitEditor } from "@/components/expenses/SplitEditor";
 import { useExpenseDraft } from "@/lib/expenses/ExpenseDraftContext";
-import { CURRENT_USER_ID, getGroup } from "@/lib/expenses/mockData";
 import { formatCents, toCents } from "@/lib/expenses/split";
 import { Stack, useRouter } from "expo-router";
 
 // Screen
 export default function SplitScreen() {
   const router = useRouter();
-  const { draft, updateDraft } = useExpenseDraft();
-  const group = getGroup(draft.groupId);
+  const { draft, updateDraft, group, currentUserId } = useExpenseDraft();
   const totalCents = toCents(draft.amountText);
 
   return (
@@ -25,9 +23,9 @@ export default function SplitScreen() {
       <Stack.Screen options={{ title: `Split ${formatCents(totalCents)}` }} />
       <SplitEditor
         totalCents={totalCents}
-        members={group.members}
+        members={group?.members ?? []}
         payerId={draft.payerId}
-        currentUserId={CURRENT_USER_ID}
+        currentUserId={currentUserId}
         initial={draft.split ?? undefined}
         onDone={(selection) => {
           updateDraft({ split: selection });
