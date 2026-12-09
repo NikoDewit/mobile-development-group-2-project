@@ -9,7 +9,13 @@
  * All money is whole cents.
  */
 
-import type { Expense, Member } from "./draft";
+import {
+  formatShortDate,
+  parseISODate,
+  type Expense,
+  type Member,
+  type SplitMode,
+} from "./draft";
 import { formatCents } from "./split";
 
 // Types
@@ -87,4 +93,30 @@ export function nameFor(
 ): string {
   if (memberId === currentUserId) return "You";
   return members.find((m) => m.id === memberId)?.name ?? "Someone";
+}
+
+// Detail and delete
+/** Only the person who added or paid an expense can change it (same rule as the database). */
+export function canEditExpense(expense: Expense, userId: string): boolean {
+  return expense.payerId === userId || expense.createdBy === userId;
+}
+
+/** "amounts" -> "Custom amounts" */
+export function splitTypeLabel(type: SplitMode): string {
+  if (type === "amounts") return "Custom amounts";
+  if (type === "percent") return "Percent";
+  return "Equal";
+}
+
+/** The text of the delete confirmation: what is removed and that it cannot be undone. */
+export function deleteDialogMessage(
+  expense: Expense,
+  members: Member[],
+  groupName: string,
+  currentUserId: string,
+): string {
+  const payer = nameFor(members, expense.payerId, currentUserId);
+  const who = payer === "You" ? "you" : payer;
+  const date = formatShortDate(parseISODate(expense.date));
+  return `${formatCents(expense.amountCents)} paid by ${who} on ${date}. Everyone's share is removed and ${groupName} balances update. This can't be undone.`;
 }

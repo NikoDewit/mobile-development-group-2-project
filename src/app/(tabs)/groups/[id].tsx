@@ -3,6 +3,7 @@
 
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MemberAvatars } from "@/components/MemberAvatars";
+import { GroupExpensesSection } from "@/components/expenses/GroupExpensesSection";
 import {
   spacing,
   typography,
@@ -23,7 +24,10 @@ import {
 
 export default function GroupDetailsScreen() {
   // the group's id comes from the address, like /groups/12
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{
+    id: string;
+    from?: string;
+  }>();
   const router = useRouter();
   const { colors } = useTheme();
   // rebuild the styles only when the colours change (light/dark switch)
@@ -62,10 +66,38 @@ export default function GroupDetailsScreen() {
       <Stack.Screen
         options={{
           title: group?.name ?? "Group",
+          headerLeft: () => (
+            <Pressable
+              onPress={() => {
+                if (from === "home") {
+                  router.replace("/(tabs)");
+                } else {
+                  router.back();
+                }
+              }}
+              hitSlop={12}
+              style={{ marginRight: 12 }}
+            >
+              <Text
+                style={{
+                  color: "#000000",
+                  fontSize: 16,
+                  fontWeight: "600",
+                }}
+              >
+                ‹ Back
+              </Text>
+            </Pressable>
+          ),
           headerRight: () =>
             group ? (
               <Pressable
-                onPress={() => router.push(`/invite/${group.id}`)}
+                onPress={() =>
+                  router.push({
+                    pathname: "/invite/[id]",
+                    params: { id: String(group.id) },
+                  })
+                }
                 hitSlop={8}
               >
                 <Text style={styles.inviteLink}>Invite</Text>
@@ -92,7 +124,15 @@ export default function GroupDetailsScreen() {
 
           {/* daniel: balance card + settle up goes here */}
           {/* doug: budget banner goes here */}
-          {/* niko and daniel: expenses / balances tabs and the expense list go here */}
+          {/* niko: expenses list and Add expense button */}
+          <GroupExpensesSection
+            groupId={group.id}
+            members={group.group_members.map((m) => ({
+              id: m.user_id,
+              name: m.profiles?.full_name?.trim() || "Member",
+            }))}
+          />
+          {/* daniel: the balances tab goes here */}
         </ScrollView>
       )}
     </View>
@@ -125,7 +165,8 @@ function createStyles(colors: ThemeColors) {
     },
     inviteLink: {
       ...typography.label,
-      color: colors.primary,
+      color: "#000000",
+      fontWeight: "600",
     },
   });
 }

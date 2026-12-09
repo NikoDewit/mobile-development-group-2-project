@@ -2,6 +2,9 @@ import { splitEqual, toCents, type Share } from "./split";
 
 export type Member = { id: string; name: string };
 
+/** A group as the expense screens need it: id as text, and its members. */
+export type ExpenseGroup = { id: string; name: string; members: Member[] };
+
 export type SplitMode = "equal" | "amounts" | "percent";
 
 /** What the user chose on the split screen. */
@@ -35,8 +38,8 @@ export type ExpensePayload = {
   splits: Share[]; // one row per person (ADR-005)
 };
 
-/** A saved expense: the payload plus its id. */
-export type Expense = ExpensePayload & { id: string };
+/** A saved expense: the payload plus its id and who added it (created_by). */
+export type Expense = ExpensePayload & { id: string; createdBy: string };
 
 export function createEmptyDraft(
   groupId: string,
@@ -142,4 +145,34 @@ export function addDays(date: Date, days: number): Date {
 export function parseISODate(iso: string): Date {
   const [year, month, day] = iso.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+/**
+ * Turns a saved expense back into a form draft, so the Add expense form can edit it.
+ * The saved shares are kept as the split, so saving without changes gives the same expense.
+ */
+export function draftFromExpense(expense: Expense): ExpenseDraft {
+  // Percent splits are stored as cents, so work the percentages back out for the split screen
+  const percentText: Record<string, string> = {};
+  if (expense.splitType === "percent" && expense.amountCents > 0) {
+    for (const share of expense.splits) {
+      percentText[share.memberId] = String(
+        Math.round((share.cents / expense.amountCents) * 10000) / 100,
+      );
+    }
+  }
+
+  return {
+    amountText: (expense.amountCents / 100).toFixed(2),
+    description: expense.description,
+    groupId: expense.groupId,
+    payerId: expense.payerId,
+    date: parseISODate(expense.date),
+    category: expense.category,
+    split: {
+      mode: expense.splitType,
+      shares: expense.splits,
+      percentText,
+    },
+  };
 }

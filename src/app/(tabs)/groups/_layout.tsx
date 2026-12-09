@@ -9,6 +9,7 @@
  * Caelan's real details screen can set its own title from the group's name once it loads.
  */
 
+import { renderHeaderBack } from "@/components/BackButton";
 import { useTheme } from "@/constants/theme";
 import { Stack } from "expo-router";
 
@@ -23,6 +24,8 @@ export default function GroupsLayout() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
         headerShadowVisible: false,
+        // shared back arrow, hidden on the groups list since it is the first screen
+        headerLeft: renderHeaderBack,
         contentStyle: { backgroundColor: colors.background },
       }}
     >

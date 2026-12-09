@@ -5,11 +5,11 @@ import { Avatar } from "@/components/Avatar";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import {
-    radius,
-    spacing,
-    typography,
-    useTheme,
-    type ThemeColors,
+  radius,
+  spacing,
+  typography,
+  useTheme,
+  type ThemeColors,
 } from "@/constants/theme";
 import { useAuth } from "@/providers/AuthProvider";
 import { getGroup, type Group } from "@/services/groups";
@@ -18,12 +18,12 @@ import * as Clipboard from "expo-clipboard";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -80,7 +80,11 @@ export default function InviteScreen() {
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
       {/* puts "Invite to <group name>" in the header once it loads */}
       <Stack.Screen
-        options={{ title: group ? `Invite to ${group.name}` : "Invite" }}
+        options={{
+          title: group ? `Invite to ${group.name}` : "Invite",
+          headerBackButtonDisplayMode: "minimal",
+          headerTintColor: colors.text,
+        }}
       />
 
       {isLoading ? (
