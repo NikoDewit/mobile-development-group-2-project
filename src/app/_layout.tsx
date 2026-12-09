@@ -1,10 +1,10 @@
 // root layout, wraps the app in AuthProvider and acts as the session guard
 // logged out users get sent to the login screens, logged in users get sent into the app
 
+import { useTheme } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/providers/AuthProvider";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
-import { useTheme } from "@/constants/theme";
 
 // this has to be its own component because useAuth only works inside AuthProvider
 function RootNavigator() {
@@ -55,7 +55,11 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="balance/[userId]"
-        options={{ headerShown: true, title: "Balance" }}
+        options={{
+          headerShown: true,
+          title: "Balance",
+          headerBackTitle: "Balances",
+        }}
       />
       <Stack.Screen
         name="settle-up"
