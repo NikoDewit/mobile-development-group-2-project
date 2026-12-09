@@ -1,5 +1,6 @@
 import { Stack, useRouter } from "expo-router";
-import { SplitEditor, type Member } from "../components/expenses/SplitEditor";
+import { SplitEditor } from "../components/expenses/SplitEditor";
+import type { Member } from "../lib/expenses/draft";
 import { formatCents, toCents } from "../lib/expenses/split";
 
 // TEMP fake data.
