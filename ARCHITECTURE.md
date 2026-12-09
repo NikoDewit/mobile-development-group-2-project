@@ -14,15 +14,18 @@ React Native with Expo will allow the team to develop a mobile application using
 
 ## 2. Project Dependencies
 
-| Dependency | Purpose |
-|---|---|
-| Expo | Mobile development and testing |
-| React Native | Mobile user interface |
-| TypeScript | Type checking |
-| Expo Router | Screen navigation |
-| Supabase | Backend and database |
-| Supabase Auth | User authentication |
-| React Native StyleSheet | Interface styling |
+| Dependency                    | Purpose                               |
+| ----------------------------- | ------------------------------------- |
+| Expo                          | Mobile development and testing        |
+| React Native                  | Mobile user interface                 |
+| TypeScript                    | Type checking                         |
+| Expo Router                   | Screen navigation                     |
+| Supabase                      | Backend and database                  |
+| Supabase Auth                 | User authentication                   |
+| React Native StyleSheet       | Interface styling                     |
+| Ionicons (@expo/vector-icons) | Icons                                 |
+| Inter                         | Typeface                              |
+| Jest and jest-expo            | Unit tests for the split calculations |
 
 These technologies are proposed for team approval.
 
@@ -31,6 +34,7 @@ These technologies are proposed for team approval.
 Expo Router is proposed for navigation.
 
 Planned screens include:
+
 - Login and registration
 - Home dashboard
 - Groups and group details
@@ -51,6 +55,7 @@ No hardware integrations are required for the initial version. GPS, camera, micr
 **Proposed database:** PostgreSQL through Supabase.
 
 The database will store:
+
 - Users
 - Groups
 - Group members
@@ -113,7 +118,9 @@ No AI features are planned for the initial version. Expense splitting and budget
 
 **Reason:** Allows users to track how much each person owes. Participant shares must add up to the original expense amount.
 
-**Status:** Proposed.
+**Status:** Accepted.
+
+**Implementation:** Each expense is one row in `expenses` plus one row per person in `expense_splits`. Shares are whole cents and must add up to the expense total. When the total does not divide evenly, the leftover cents go to the payer. The screens only talk to `services/expenses.ts`, which is the one place that reads and writes these tables.
 
 ### ADR-006: Budget Tracking
 
@@ -139,9 +146,26 @@ No AI features are planned for the initial version. Expense splitting and budget
 
 **Status:** Proposed.
 
+### ADR-009: Money stored as integer cents
+
+**Decision:** All amounts are stored and calculated as whole cents (for example 96.40 is 9640).
+
+**Reason:** Decimal arithmetic gives rounding errors (0.1 + 0.2), and shares must add up exactly to the expense total. Amounts are converted to dollars only when shown on screen.
+
+**Status:** Accepted.
+
+### ADR-010: Add-expense draft kept in React Context
+
+**Decision:** The expense being created is held in a React Context provider mounted by the expense stack layout.
+
+**Reason:** The form, payer picker, category picker and split screen are separate routes that all edit one unsaved expense. A context lets them share it without passing data through URLs, and a fresh draft starts each time the flow opens.
+
+**Status:** Accepted.
+
 ## 9. Project Scope
 
 The initial version will focus on:
+
 1. User registration and login.
 2. Group creation and membership.
 3. Shared expense entry and splitting.
