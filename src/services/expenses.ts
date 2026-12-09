@@ -12,7 +12,7 @@
  */
 
 import type { Expense, ExpensePayload } from "../lib/expenses/draft";
-import { SEED_EXPENSES } from "../lib/expenses/mockData";
+import { CURRENT_USER_ID, SEED_EXPENSES } from "../lib/expenses/mockData";
 
 // In-memory stand-in for the database
 let expenses: Expense[] = [...SEED_EXPENSES];
@@ -29,7 +29,12 @@ export async function getExpense(id: string): Promise<Expense | null> {
 
 // Write
 export async function createExpense(payload: ExpensePayload): Promise<Expense> {
-  const expense: Expense = { ...payload, id: `local-${nextId++}` };
+  // created_by is the signed-in user's id from the auth session
+  const expense: Expense = {
+    ...payload,
+    id: `local-${nextId++}`,
+    createdBy: CURRENT_USER_ID,
+  };
   expenses = [...expenses, expense];
   return expense;
 }
@@ -38,10 +43,11 @@ export async function updateExpense(
   id: string,
   payload: ExpensePayload,
 ): Promise<Expense> {
-  if (!expenses.some((e) => e.id === id)) {
+  const existing = expenses.find((e) => e.id === id);
+  if (!existing) {
     throw new Error("That expense no longer exists.");
   }
-  const updated: Expense = { ...payload, id };
+  const updated: Expense = { ...payload, id, createdBy: existing.createdBy };
   expenses = expenses.map((e) => (e.id === id ? updated : e));
   return updated;
 }
