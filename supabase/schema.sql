@@ -1,3 +1,4 @@
+
 /*
  * Creates the PotLuck database: profiles (users), groups, group members, expenses,
  * expense splits, budgets and settlements. It takes no input and is run once in the
@@ -201,8 +202,9 @@ create policy "Users update own profile"
   with check ((select auth.uid()) = id);
 
 -- Users may change their settings only, never their id or sign-in email
-revoke update on public.profiles from authenticated;
-grant update (full_name, etransfer_email, avatar_url, appearance) on public.profiles to authenticated;
+revoke update on public.profiles from public, anon, authenticated;
+grant update (full_name, etransfer_email, avatar_url, appearance)
+on public.profiles to authenticated;
 
 -- GROUPS: members can read; owners can rename or delete. Creating and joining use the functions below.
 create policy "Members read their groups"
@@ -269,7 +271,7 @@ create policy "Users manage own budgets"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id and public.is_group_member(group_id));
 
--- SETTLEMENTS: members read; the payer records one; either person updates the status
+-- SETTLEMENTS: members read; the payer records one; participants update status
 create policy "Members read settlements"
   on public.settlements for select
   using (public.is_group_member(group_id));
@@ -282,6 +284,76 @@ create policy "Payer records settlement"
     and public.is_user_in_group(group_id, to_user)
   );
 
+-- Users can update only settlement status fields.
+revoke update on public.settlements from public, anon, authenticated;
+
+grant update (status, confirmed_at)
+on public.settlements to authenticated;
+
+-- Validate settlement updates.
+create or replace function public.validate_settlement_update()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := (select auth.uid());
+begin
+  if v_user_id is null then
+    raise exception 'You must be logged in to update a settlement.';
+  end if;
+
+  -- Original payment details must never change.
+  if new.id is distinct from old.id
+    or new.group_id is distinct from old.group_id
+    or new.from_user is distinct from old.from_user
+    or new.to_user is distinct from old.to_user
+    or new.amount_cents is distinct from old.amount_cents
+    or new.created_at is distinct from old.created_at
+  then
+    raise exception 'Original settlement details cannot be changed.';
+  end if;
+
+  -- Only pending settlements can be updated.
+  if old.status <> 'pending' then
+    raise exception 'Only pending settlements can be updated.';
+  end if;
+
+  -- Only the recipient can confirm a payment.
+  if new.status = 'confirmed' then
+    if v_user_id <> old.to_user then
+      raise exception 'Only the recipient can confirm a payment.';
+    end if;
+
+    new.confirmed_at := now();
+
+  -- Either participant can cancel a pending payment.
+  elsif new.status = 'cancelled' then
+    if v_user_id not in (old.from_user, old.to_user) then
+      raise exception 'Only settlement participants can cancel a payment.';
+    end if;
+
+    new.confirmed_at := null;
+
+  else
+    raise exception 'Invalid settlement status transition.';
+  end if;
+
+  return new;
+end;
+$$;
+
+-- Apply the validation trigger.
+drop trigger if exists validate_settlement_update
+on public.settlements;
+
+create trigger validate_settlement_update
+before update on public.settlements
+for each row
+execute function public.validate_settlement_update();
+
+-- Participants can update a settlement, subject to the trigger and column permissions above.
 create policy "Payer or payee updates settlement"
   on public.settlements for update
   using ((select auth.uid()) in (from_user, to_user))
