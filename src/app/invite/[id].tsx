@@ -1,11 +1,10 @@
 // invite screen (1.8): the group's invite code with a copy button, plus who's in the group
 // invite by email isn't built, since there's no invites table or email sending
-// TODO: draw the member circles with doug's Avatar component once it's pushed
 
+import { Avatar } from "@/components/Avatar";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import {
-    avatarColors,
     radius,
     spacing,
     typography,
@@ -111,19 +110,11 @@ export default function InviteScreen() {
           </Text>
           {group.group_members.map((member, index) => (
             <View key={member.user_id} style={styles.memberRow}>
-              {/* coloured circle with their first initial */}
-              <View
-                style={[
-                  styles.avatar,
-                  {
-                    backgroundColor: avatarColors[index % avatarColors.length],
-                  },
-                ]}
-              >
-                <Text style={styles.avatarText}>
-                  {member.profiles?.full_name?.[0]?.toUpperCase() ?? "?"}
-                </Text>
-              </View>
+              <Avatar
+                name={member.profiles?.full_name ?? ""}
+                colorIndex={index}
+                size={36}
+              />
 
               {/* name, with "(you)" next to the logged in user */}
               <Text style={styles.memberName}>
@@ -218,18 +209,6 @@ function createStyles(colors: ThemeColors) {
       alignItems: "center",
       gap: spacing.md,
       paddingVertical: spacing.sm,
-    },
-    avatar: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    avatarText: {
-      ...typography.label,
-      // white initials in both light and dark mode, per theme.ts
-      color: "#FFFFFF",
     },
     memberName: {
       ...typography.body,

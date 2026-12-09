@@ -1,6 +1,7 @@
 // one group card on the groups list (1.6): initials badge, name, member count and member avatars
 // spent total and balance status get added once the expenses and balances code exists
 
+import { getInitials } from "@/components/Avatar";
 import { MemberAvatars } from "@/components/MemberAvatars";
 import {
   radius,
@@ -12,16 +13,6 @@ import {
 import type { Group } from "@/services/groups";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-
-// turns "Banff Trip" into "BT" for the badge
-function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join("");
-}
 
 type GroupCardProps = {
   group: Group;
@@ -40,6 +31,7 @@ export function GroupCard({ group, onPress }: GroupCardProps) {
       {/* top row: initials badge, name and member count */}
       <View style={styles.topRow}>
         <View style={styles.badge}>
+          {/* doug's getInitials turns "Banff Trip" into "BT" */}
           <Text style={styles.badgeText}>{getInitials(group.name)}</Text>
         </View>
         <View style={styles.info}>
