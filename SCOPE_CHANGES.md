@@ -30,3 +30,8 @@ Everyone adds their own changes here.
 - **No "last edited" time on the expense detail** (2.7). "Added by" is shown, but the database doesn't store when an expense was changed.
 - **Editing an expense isn't one all-or-nothing save.** An update changes the expense and then its shares in separate requests, so a network failure in the middle could leave old shares behind. Making it a single step would need a database function, so we left it for after the MVP.
 - **Added a spending chart** (2.6) that isn't in the Figma. The expense history starts with a bar chart of spending by category, drawn with plain React Native views, so there's no chart library to install.
+
+## Budgets
+
+- **Budgets can also never reset** (4.3). Along with weekly and monthly, a budget can be set to "Never", which counts every expense in the group instead of starting over each week or month. This needed one database change: the budgets table now also allows `never` as a period.
+- **Removing a budget uses the phone's own confirmation alert** (4.4) instead of a custom dialog. It does the same job (Cancel or Remove), already matches the phone's light or dark setting, and is less code to maintain.
