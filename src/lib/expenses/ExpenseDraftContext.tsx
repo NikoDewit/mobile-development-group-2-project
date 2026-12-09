@@ -6,12 +6,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ExpenseDraft, ExpenseGroup } from "./draft";
+import {
+  createEmptyDraft,
+  type ExpenseDraft,
+  type ExpenseGroup,
+} from "./draft";
 import { useExpenseGroup } from "./useExpenseGroup";
 
 type DraftContextValue = {
   draft: ExpenseDraft;
   updateDraft: (patch: Partial<ExpenseDraft>) => void;
+  /** Starts an empty draft in the same group (for "Add another") */
+  resetDraft: () => void;
   /** The real group the draft belongs to (null until it has loaded) */
   group: ExpenseGroup | null;
   groupLoading: boolean;
@@ -57,16 +63,29 @@ export function ExpenseDraftProvider({
     });
   }, []);
 
+  const resetDraft = useCallback(() => {
+    setDraft((prev) => createEmptyDraft(prev.groupId, currentUserId));
+  }, [currentUserId]);
+
   const value = useMemo(
     () => ({
       draft,
       updateDraft,
+      resetDraft,
       group,
       groupLoading,
       groupError,
       currentUserId,
     }),
-    [draft, updateDraft, group, groupLoading, groupError, currentUserId],
+    [
+      draft,
+      updateDraft,
+      resetDraft,
+      group,
+      groupLoading,
+      groupError,
+      currentUserId,
+    ],
   );
   return (
     <ExpenseDraftContext.Provider value={value}>

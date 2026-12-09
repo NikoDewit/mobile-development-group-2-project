@@ -42,6 +42,7 @@ export default function ExpenseLayout() {
         <Stack.Screen name="category" options={{ title: "Category" }} />
         <Stack.Screen name="split" options={{ title: "Split" }} />
         <Stack.Screen name="[id]" options={{ title: "Expense" }} />
+        <Stack.Screen name="added" options={{ title: "Expense added" }} />
       </Stack>
     </ExpenseDraftProvider>
   );

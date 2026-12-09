@@ -258,11 +258,15 @@ export default function AddExpenseScreen() {
       if (editId) {
         // Back to the detail screen, which reloads and shows the changes
         await updateExpense(editId, payload);
+        router.back();
       } else {
-        // Step 5 also shows the "Expense added" screen (2.5) here instead of going back
-        await createExpense(payload);
+        // A new expense goes to the "Expense added" screen (2.5)
+        const created = await createExpense(payload);
+        router.replace({
+          pathname: "/expense/added",
+          params: { id: created.id },
+        });
       }
-      router.back();
     } catch {
       setSaveError(
         "Couldn't save the expense. Check your connection and try again.",
