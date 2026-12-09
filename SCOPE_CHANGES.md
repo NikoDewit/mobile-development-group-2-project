@@ -20,3 +20,10 @@ Everyone adds their own changes here.
 - **No "already in this group" message** (1.9). Joining twice is safe, so it just opens the group.
 - **Editing your name happens right in the profile card** (1.11) instead of on its own screen. It's simpler, and you can only change your name anyway, since the database doesn't let you change your sign-in email.
 - **No "are you sure?" when leaving create group** (1.7). The form only has one box, so it wasn't worth it for the MVP.
+
+## Balances, Home Dashboard and Settlements
+
+- **Incoming payments are displayed on the Balances screen.** Added a section showing pending payments addressed to the logged-in user, including the payer, group and amount. This gives recipients a direct way to open and review pending settlements.
+- **Balances are calculated from database records.** Instead of displaying static balance values, the application calculates outstanding debts using group expenses, expense splits and settlement records.
+- **Balances refresh when users return to the screen.** The Balances screen reloads its information when it regains focus and also supports pull-to-refresh, keeping displayed balances and incoming payments current.
+- **Settlement status is managed through the database.** Settlement requests are stored as pending until confirmed or cancelled. Confirmation and cancellation update the settlement status rather than processing payments inside the application.
