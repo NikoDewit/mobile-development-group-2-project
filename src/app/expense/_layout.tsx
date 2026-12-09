@@ -8,6 +8,7 @@
  * Header and background colours come from theme.ts.
  */
 
+import { renderHeaderBack } from "@/components/BackButton";
 import { useTheme } from "@/constants/theme";
 import { createEmptyDraft } from "@/lib/expenses/draft";
 import { ExpenseDraftProvider } from "@/lib/expenses/ExpenseDraftContext";
@@ -27,6 +28,8 @@ export default function ExpenseLayout() {
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
+          // shared back arrow; add.tsx still swaps in its own close X
+          headerLeft: renderHeaderBack,
           contentStyle: { backgroundColor: colors.background },
         }}
       >

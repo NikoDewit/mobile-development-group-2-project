@@ -6,6 +6,7 @@
  * Logged out users get sent to the login screens, logged in users get sent into the app.
  */
 
+import { renderHeaderBack } from "@/components/BackButton";
 import { useTheme } from "@/constants/theme";
 import { AuthProvider, useAuth } from "@/providers/AuthProvider";
 import { Stack, useRouter, useSegments } from "expo-router";
@@ -45,6 +46,8 @@ function RootNavigator() {
         headerStyle: { backgroundColor: theme.colors.background },
         headerTintColor: theme.colors.text,
         headerShadowVisible: false,
+        // shared back arrow instead of the platform default
+        headerLeft: renderHeaderBack,
         contentStyle: { backgroundColor: theme.colors.background },
       }}
     >
