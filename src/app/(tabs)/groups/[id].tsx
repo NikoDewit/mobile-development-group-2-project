@@ -3,6 +3,7 @@
 
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { MemberAvatars } from "@/components/MemberAvatars";
+import { GroupExpensesSection } from "@/components/expenses/GroupExpensesSection";
 import {
   spacing,
   typography,
@@ -123,7 +124,15 @@ export default function GroupDetailsScreen() {
 
           {/* daniel: balance card + settle up goes here */}
           {/* doug: budget banner goes here */}
-          {/* niko and daniel: expenses / balances tabs and the expense list go here */}
+          {/* niko: expenses list and Add expense button */}
+          <GroupExpensesSection
+            groupId={group.id}
+            members={group.group_members.map((m) => ({
+              id: m.user_id,
+              name: m.profiles?.full_name?.trim() || "Member",
+            }))}
+          />
+          {/* daniel: the balances tab goes here */}
         </ScrollView>
       )}
     </View>
