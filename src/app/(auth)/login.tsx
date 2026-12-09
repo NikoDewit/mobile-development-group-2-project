@@ -5,10 +5,11 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
 import {
-    spacing,
-    typography,
-    useTheme,
-    type ThemeColors,
+  lightColors,
+  spacing,
+  typography,
+  useTheme,
+  type ThemeColors,
 } from "@/constants/theme";
 import { signInWithEmail } from "@/services/auth";
 import { Link } from "expo-router";
@@ -65,12 +66,14 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.screen}>
       {/* logo, app name and tagline */}
       <View style={styles.header}>
-        {/* app logo from the assets folder */}
-        <Image
-          source={require("../../../assets/images/potluck-logo.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
+        {/* logo inside a rounded blue square, like an app icon */}
+        <View style={styles.logoBox}>
+          <Image
+            source={require("../../../assets/images/potluck-logo.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        </View>
         <Text style={styles.title}>PotLuck</Text>
         <Text style={styles.subtitle}>
           Split costs and track budgets with your people.
@@ -145,10 +148,21 @@ function createStyles(colors: ThemeColors) {
       alignItems: "center",
       marginTop: 64,
     },
-    logo: {
+    // rounded square behind the logo, the darker theme blue in both light and dark mode
+    // so the green in the logo stands out
+    logoBox: {
       width: 72,
       height: 72,
+      borderRadius: 20,
+      backgroundColor: lightColors.primaryPressed,
+      alignItems: "center",
+      justifyContent: "center",
       marginBottom: spacing.md,
+    },
+    // the logo itself, smaller so it sits inside the box with some space around it
+    logo: {
+      width: 44,
+      height: 44,
     },
     title: {
       ...typography.title,
