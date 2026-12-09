@@ -1,17 +1,38 @@
+/*
+ * File: category.tsx (expense)
+ * Author: Niko
+ *
+ * The category picker of the add expense flow: a list where tapping a row picks it and goes back.
+ * It takes no props: it reads and writes the category on the shared expense draft.
+ * Colours and text styles come from theme.ts.
+ */
+
+import { useTheme } from "@/constants/theme";
+import { useExpenseDraft } from "@/lib/expenses/ExpenseDraftContext";
+import { CATEGORIES } from "@/lib/expenses/mockData";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../components/expenses/tempColors";
-import { useExpenseDraft } from "../../lib/expenses/ExpenseDraftContext";
-import { CATEGORIES } from "../../lib/expenses/mockData";
 
+// Screen
 export default function CategoryScreen() {
   const router = useRouter();
+  const { colors, typography, spacing, radius, sizes } = useTheme();
   const { draft, updateDraft } = useExpenseDraft();
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.card}>
+    <View
+      style={[
+        styles.screen,
+        { backgroundColor: colors.background, padding: spacing.screen },
+      ]}
+    >
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderRadius: radius.card },
+        ]}
+      >
         {CATEGORIES.map((category, index) => {
           const selected = category === draft.category;
           return (
@@ -25,13 +46,23 @@ export default function CategoryScreen() {
               }}
               style={[
                 styles.row,
-                index > 0 && styles.rowDivider,
-                selected && styles.rowSelected,
+                { minHeight: sizes.inputHeight, paddingHorizontal: spacing.lg },
+                index > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: colors.border,
+                },
+                selected && { backgroundColor: colors.primaryTint },
               ]}
             >
-              <Text style={styles.name}>{category}</Text>
+              <Text style={[typography.body, { color: colors.text }]}>
+                {category}
+              </Text>
               {selected && (
-                <Ionicons name="checkmark" size={22} color={colors.primary} />
+                <Ionicons
+                  name="checkmark"
+                  size={sizes.icon}
+                  color={colors.primary}
+                />
               )}
             </Pressable>
           );
@@ -41,24 +72,13 @@ export default function CategoryScreen() {
   );
 }
 
+// Static styles
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, padding: 20 },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    overflow: "hidden",
-  },
+  screen: { flex: 1 },
+  card: { overflow: "hidden" },
   row: {
-    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
   },
-  rowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  rowSelected: { backgroundColor: colors.primaryTint },
-  name: { fontSize: 15, color: colors.text },
 });

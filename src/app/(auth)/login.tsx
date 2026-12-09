@@ -1,14 +1,18 @@
 // login screen (1.1) and its wrong-password error state (1.2)
 // on success the session guard in the root layout moves the user into the app
-// TODO: switch colours, font and spacing to doug's theme.ts once it's pushed
 
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
-import { colors } from "@/constants/colors";
+import {
+    spacing,
+    typography,
+    useTheme,
+    type ThemeColors,
+} from "@/constants/theme";
 import { signInWithEmail } from "@/services/auth";
 import { Link } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -16,6 +20,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 const WRONG_LOGIN_MESSAGE = "Email or password is incorrect.";
 
 export default function LoginScreen() {
+  const { colors } = useTheme();
+  // rebuild the styles only when the colours change (light/dark switch)
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -124,47 +132,49 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingHorizontal: 20,
-    justifyContent: "space-between",
-  },
-  header: {
-    alignItems: "center",
-    marginTop: 64,
-  },
-  logo: {
-    width: 72,
-    height: 72,
-    marginBottom: 12,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: colors.textMuted,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  form: {
-    marginTop: 40,
-  },
-  footer: {
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 24,
-  },
-  footerText: {
-    fontSize: 14,
-    color: colors.text,
-  },
-  link: {
-    color: colors.primary,
-    fontWeight: "500",
-  },
-});
+// styles live in a function so they can use the current light or dark colours
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingHorizontal: spacing.screen,
+      justifyContent: "space-between",
+    },
+    header: {
+      alignItems: "center",
+      marginTop: 64,
+    },
+    logo: {
+      width: 72,
+      height: 72,
+      marginBottom: spacing.md,
+    },
+    title: {
+      ...typography.title,
+      color: colors.text,
+    },
+    subtitle: {
+      ...typography.body,
+      color: colors.textMuted,
+      marginTop: spacing.xs,
+      textAlign: "center",
+    },
+    form: {
+      marginTop: 40,
+    },
+    footer: {
+      alignItems: "center",
+      gap: spacing.sm,
+      marginBottom: spacing.xl,
+    },
+    footerText: {
+      ...typography.body,
+      color: colors.text,
+    },
+    link: {
+      ...typography.body,
+      color: colors.primary,
+    },
+  });
+}
