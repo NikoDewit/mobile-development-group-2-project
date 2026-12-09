@@ -23,7 +23,10 @@ import {
 
 export default function GroupDetailsScreen() {
   // the group's id comes from the address, like /groups/12
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{
+    id: string;
+    from?: string;
+  }>();
   const router = useRouter();
   const { colors } = useTheme();
   // rebuild the styles only when the colours change (light/dark switch)
@@ -62,6 +65,29 @@ export default function GroupDetailsScreen() {
       <Stack.Screen
         options={{
           title: group?.name ?? "Group",
+          headerLeft: () => (
+            <Pressable
+              onPress={() => {
+                if (from === "home") {
+                  router.replace("/(tabs)");
+                } else {
+                  router.back();
+                }
+              }}
+              hitSlop={12}
+              style={{ marginRight: 12 }}
+            >
+              <Text
+                style={{
+                  color: "#000000",
+                  fontSize: 16,
+                  fontWeight: "600",
+                }}
+              >
+                ‹ Back
+              </Text>
+            </Pressable>
+          ),
           headerRight: () =>
             group ? (
               <Pressable
@@ -130,7 +156,8 @@ function createStyles(colors: ThemeColors) {
     },
     inviteLink: {
       ...typography.label,
-      color: colors.primary,
+      color: "#000000",
+      fontWeight: "600",
     },
   });
 }
