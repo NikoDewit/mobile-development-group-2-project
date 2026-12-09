@@ -6,11 +6,18 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ExpenseDraft } from "./draft";
+import type { ExpenseDraft, ExpenseGroup } from "./draft";
+import { useExpenseGroup } from "./useExpenseGroup";
 
 type DraftContextValue = {
   draft: ExpenseDraft;
   updateDraft: (patch: Partial<ExpenseDraft>) => void;
+  /** The real group the draft belongs to (null until it has loaded) */
+  group: ExpenseGroup | null;
+  groupLoading: boolean;
+  groupError: string | null;
+  /** The signed-in user's id */
+  currentUserId: string;
 };
 
 const ExpenseDraftContext = createContext<DraftContextValue | null>(null);
@@ -19,15 +26,24 @@ const ExpenseDraftContext = createContext<DraftContextValue | null>(null);
  * Holds the expense being created while the user moves between the form,
  * payer picker, category picker and split screen. Mounted by the expense
  * layout, so a fresh draft starts every time the modal opens.
+ * It also loads the real group named by draft.groupId, so every screen in the
+ * flow reads the same group and members.
  */
 export function ExpenseDraftProvider({
   initialDraft,
+  currentUserId,
   children,
 }: {
   initialDraft: ExpenseDraft;
+  currentUserId: string;
   children: ReactNode;
 }) {
   const [draft, setDraft] = useState(initialDraft);
+  const {
+    group,
+    isLoading: groupLoading,
+    error: groupError,
+  } = useExpenseGroup(draft.groupId);
 
   const updateDraft = useCallback((patch: Partial<ExpenseDraft>) => {
     setDraft((prev) => {
@@ -41,7 +57,17 @@ export function ExpenseDraftProvider({
     });
   }, []);
 
-  const value = useMemo(() => ({ draft, updateDraft }), [draft, updateDraft]);
+  const value = useMemo(
+    () => ({
+      draft,
+      updateDraft,
+      group,
+      groupLoading,
+      groupError,
+      currentUserId,
+    }),
+    [draft, updateDraft, group, groupLoading, groupError, currentUserId],
+  );
   return (
     <ExpenseDraftContext.Provider value={value}>
       {children}

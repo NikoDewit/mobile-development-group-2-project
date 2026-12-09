@@ -12,16 +12,20 @@ import { renderHeaderBack } from "@/components/BackButton";
 import { useTheme } from "@/constants/theme";
 import { createEmptyDraft } from "@/lib/expenses/draft";
 import { ExpenseDraftProvider } from "@/lib/expenses/ExpenseDraftContext";
-import { CURRENT_USER_ID, GROUPS } from "@/lib/expenses/mockData";
+import { useAuth } from "@/providers/AuthProvider";
 import { Stack } from "expo-router";
 
 // Expense stack
 export default function ExpenseLayout() {
   const { colors } = useTheme();
+  // The login guard in the root layout means there is always a user here
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? "";
 
   return (
     <ExpenseDraftProvider
-      initialDraft={createEmptyDraft(GROUPS[0].id, CURRENT_USER_ID)}
+      initialDraft={createEmptyDraft("", currentUserId)}
+      currentUserId={currentUserId}
     >
       <Stack
         screenOptions={{
