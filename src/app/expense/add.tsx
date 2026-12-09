@@ -1,6 +1,37 @@
+/*
+ * File: add.tsx (expense)
+ * Author: Niko
+ *
+ * The Add expense form (Figma 2.1), opened as a modal from the group screen or Home.
+ * It takes an optional groupId in the URL (for example /expense/add?groupId=banff) to preset the group.
+ * It edits the shared expense draft: amount, description, payer, split, date and category.
+ * Save expense stays disabled until the amount and description are filled. Paid by, Split and
+ * Category open their own screens; the date moves one day at a time with arrows.
+ * On save it builds the record with buildExpensePayload and hands it to services/expenses.ts.
+ * Colours, text styles and shared components come from theme.ts and components/.
+ */
+
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { Banner } from "@/components/expenses/Banner";
+import { ScreenFooter } from "@/components/expenses/ScreenFooter";
+import { TextField } from "@/components/TextField";
+import { useTheme } from "@/constants/theme";
+import {
+  addDays,
+  buildExpensePayload,
+  formatShortDate,
+  isDraftReady,
+  memberLabel,
+  sanitizeAmountInput,
+} from "@/lib/expenses/draft";
+import { useExpenseDraft } from "@/lib/expenses/ExpenseDraftContext";
+import { CURRENT_USER_ID, GROUPS, getGroup } from "@/lib/expenses/mockData";
+import { toCents } from "@/lib/expenses/split";
+import { createExpense } from "@/services/expenses";
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -9,18 +40,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { colors } from "../../components/expenses/tempColors";
-import {
-  addDays,
-  buildExpensePayload,
-  formatShortDate,
-  isDraftReady,
-  sanitizeAmountInput,
-} from "../../lib/expenses/draft";
-import { useExpenseDraft } from "../../lib/expenses/ExpenseDraftContext";
-import { CURRENT_USER_ID, GROUPS, getGroup } from "../../lib/expenses/mockData";
-import { toCents } from "../../lib/expenses/split";
 
+// Types
 type RowProps = {
   label: string;
   value: string;
@@ -28,18 +49,31 @@ type RowProps = {
   disabled?: boolean;
 };
 
+// One row of the card: a label on the left, the current value on the right
 function FormRow({ label, value, onPress, disabled }: RowProps) {
+  const { colors, typography, sizes } = useTheme();
+
   return (
     <Pressable
       accessibilityRole={onPress ? "button" : "text"}
       accessibilityLabel={`${label}: ${value}`}
       disabled={!onPress || disabled}
       onPress={onPress}
-      style={styles.row}
+      style={[
+        styles.row,
+        { minHeight: sizes.inputHeight, borderBottomColor: colors.border },
+      ]}
     >
-      <Text style={styles.rowLabel}>{label}</Text>
-      <View style={styles.rowValueWrap}>
-        <Text style={[styles.rowValue, disabled && styles.rowValueDisabled]}>
+      <Text style={[typography.body, { color: colors.textMuted }]}>
+        {label}
+      </Text>
+      <View style={styles.rowValue}>
+        <Text
+          style={[
+            typography.body,
+            { color: disabled ? colors.textMuted : colors.text },
+          ]}
+        >
           {value}
         </Text>
         {onPress && (
@@ -50,7 +84,7 @@ function FormRow({ label, value, onPress, disabled }: RowProps) {
   );
 }
 
-// Moves the date one day at a time (works the same on Android and iOS).
+// Moves the date one day at a time (works the same on Android and iOS)
 function DateRow({
   date,
   onChange,
@@ -58,26 +92,41 @@ function DateRow({
   date: Date;
   onChange: (date: Date) => void;
 }) {
+  const { colors, typography, sizes } = useTheme();
+
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>Date</Text>
-      <View style={styles.rowValueWrap}>
+    <View
+      style={[
+        styles.row,
+        { minHeight: sizes.inputHeight, borderBottomColor: colors.border },
+      ]}
+    >
+      <Text style={[typography.body, { color: colors.textMuted }]}>Date</Text>
+      <View style={styles.rowValue}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Previous day"
           onPress={() => onChange(addDays(date, -1))}
-          style={styles.stepButton}
+          style={[
+            styles.stepButton,
+            { width: sizes.minTouchTarget, height: sizes.minTouchTarget },
+          ]}
         >
           <Ionicons name="chevron-back" size={20} color={colors.text} />
         </Pressable>
-        <Text style={[styles.rowValue, styles.dateText]}>
+        <Text
+          style={[typography.body, styles.dateText, { color: colors.text }]}
+        >
           {formatShortDate(date)}
         </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Next day"
           onPress={() => onChange(addDays(date, 1))}
-          style={styles.stepButton}
+          style={[
+            styles.stepButton,
+            { width: sizes.minTouchTarget, height: sizes.minTouchTarget },
+          ]}
         >
           <Ionicons name="chevron-forward" size={20} color={colors.text} />
         </Pressable>
@@ -86,12 +135,17 @@ function DateRow({
   );
 }
 
+// Screen
 export default function AddExpenseScreen() {
   const router = useRouter();
+  const { colors, typography, spacing } = useTheme();
   // Opened from a group screen: /expense/add?groupId=banff
   const { groupId } = useLocalSearchParams<{ groupId?: string }>();
   const { draft, updateDraft } = useExpenseDraft();
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
+  // Preset the group when the screen is opened from one
   useEffect(() => {
     if (
       groupId &&
@@ -109,19 +163,29 @@ export default function AddExpenseScreen() {
   const ready = isDraftReady(draft);
   const splitLabel = `${draft.split && draft.split.mode !== "equal" ? "Custom" : "Equal"} · ${group.members.length} people`;
 
-  function handleSave() {
+  async function handleSave() {
     const payload = buildExpensePayload(
       draft,
       group.members.map((m) => m.id),
     );
     if (!payload) return;
-    // Step 5: await addExpense(payload) and go to the "Expense added" screen.
-    console.log("Expense ready to save:", payload);
-    router.back();
+
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      // Step 5 also shows the "Expense added" screen (2.5) here instead of going back
+      await createExpense(payload);
+      router.back();
+    } catch {
+      setSaveError(
+        "Couldn't save the expense. Check your connection and try again.",
+      );
+      setIsSaving(false);
+    }
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen
         options={{
           headerLeft: () => (
@@ -137,13 +201,18 @@ export default function AddExpenseScreen() {
         }}
       />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={{ padding: spacing.screen, gap: spacing.xl }}
         keyboardShouldPersistTaps="handled"
       >
+        {saveError && <Banner tone="danger" message={saveError} />}
+
+        {/* Amount */}
         <View style={styles.amountBlock}>
-          <Text style={styles.caption}>Amount (CAD)</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>
+            Amount (CAD)
+          </Text>
           <View style={styles.amountRow}>
-            <Text style={styles.amountPrefix}>$</Text>
+            <Text style={[typography.amount, { color: colors.text }]}>$</Text>
             <TextInput
               accessibilityLabel="Amount in Canadian dollars"
               keyboardType="decimal-pad"
@@ -153,28 +222,30 @@ export default function AddExpenseScreen() {
               onChangeText={(text) =>
                 updateDraft({ amountText: sanitizeAmountInput(text) })
               }
-              style={styles.amountInput}
+              style={[
+                typography.amount,
+                styles.amountInput,
+                { color: colors.text },
+              ]}
             />
           </View>
         </View>
 
-        <View>
-          <Text style={styles.label}>Description</Text>
-          <TextInput
-            accessibilityLabel="Description"
-            placeholder="What was it for?"
-            placeholderTextColor={colors.textMuted}
-            value={draft.description}
-            onChangeText={(description) => updateDraft({ description })}
-            style={styles.input}
-          />
-        </View>
+        {/* Description (the database allows 1 to 100 characters) */}
+        <TextField
+          label="Description"
+          placeholder="What was it for?"
+          maxLength={100}
+          value={draft.description}
+          onChangeText={(description) => updateDraft({ description })}
+        />
 
-        <View style={styles.card}>
+        {/* Group, payer, split, date, category */}
+        <Card style={styles.rowsCard}>
           <FormRow label="Group" value={group.name} />
           <FormRow
             label="Paid by"
-            value={payer.name}
+            value={memberLabel(payer, CURRENT_USER_ID)}
             onPress={() => router.push("../expense/payer")}
           />
           <FormRow
@@ -192,91 +263,36 @@ export default function AddExpenseScreen() {
             value={draft.category}
             onPress={() => router.push("../expense/category")}
           />
-        </View>
+        </Card>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !ready }}
+      {/* Save stays disabled until the amount and description are filled */}
+      <ScreenFooter>
+        <Button
+          title="Save expense"
           disabled={!ready}
+          isLoading={isSaving}
           onPress={handleSave}
-          style={({ pressed }) => [
-            styles.button,
-            !ready && styles.buttonDisabled,
-            pressed && ready && styles.buttonPressed,
-          ]}
-        >
-          <Text
-            style={[styles.buttonText, !ready && styles.buttonTextDisabled]}
-          >
-            Save expense
-          </Text>
-        </Pressable>
-      </View>
+        />
+      </ScreenFooter>
     </View>
   );
 }
 
+// Static styles
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 20 },
-  caption: { fontSize: 12, color: colors.textMuted },
-  label: { fontSize: 13, color: colors.textMuted, marginBottom: 8 },
+  screen: { flex: 1 },
   amountBlock: { alignItems: "center", gap: 4 },
   amountRow: { flexDirection: "row", alignItems: "center" },
-  amountPrefix: { fontSize: 34, fontWeight: "700", color: colors.text },
-  amountInput: {
-    minWidth: 120,
-    fontSize: 34,
-    fontWeight: "700",
-    color: colors.text,
-    fontVariant: ["tabular-nums"],
-  },
-  input: {
-    minHeight: 52,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    fontSize: 15,
-    color: colors.text,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-  },
+  amountInput: { minWidth: 120 },
+  rowsCard: { paddingVertical: 0 },
   row: {
-    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
   },
-  rowLabel: { fontSize: 15, color: colors.textMuted },
-  rowValueWrap: { flexDirection: "row", alignItems: "center", gap: 4 },
-  rowValue: { fontSize: 15, color: colors.text },
-  rowValueDisabled: { color: colors.textMuted },
-  stepButton: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  rowValue: { flexDirection: "row", alignItems: "center", gap: 4 },
+  stepButton: { alignItems: "center", justifyContent: "center" },
   dateText: { minWidth: 56, textAlign: "center" },
-  footer: { padding: 20 },
-  button: {
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonPressed: { backgroundColor: colors.primaryPressed },
-  buttonDisabled: { backgroundColor: colors.surfaceAlt },
-  buttonText: { fontSize: 15, fontWeight: "600", color: colors.onPrimary },
-  buttonTextDisabled: { color: colors.textMuted },
 });

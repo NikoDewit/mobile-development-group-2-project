@@ -31,8 +31,12 @@ export type ExpensePayload = {
   payerId: string;
   date: string; // YYYY-MM-DD
   category: string;
+  splitType: SplitMode; // saved as split_type
   splits: Share[]; // one row per person (ADR-005)
 };
+
+/** A saved expense: the payload plus its id. */
+export type Expense = ExpensePayload & { id: string };
 
 export function createEmptyDraft(
   groupId: string,
@@ -90,8 +94,14 @@ export function buildExpensePayload(
     payerId: draft.payerId,
     date: toISODate(draft.date),
     category: draft.category,
+    splitType: draft.split?.mode ?? "equal",
     splits,
   };
+}
+
+/** "Alex" -> "Alex (you)" for the signed-in user, other names unchanged. */
+export function memberLabel(member: Member, currentUserId: string): string {
+  return member.id === currentUserId ? `${member.name} (you)` : member.name;
 }
 
 const MONTHS = [
@@ -126,4 +136,10 @@ export function addDays(date: Date, days: number): Date {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+/** "2026-10-12" -> local Date (avoids the UTC shift of new Date(string)). */
+export function parseISODate(iso: string): Date {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day);
 }

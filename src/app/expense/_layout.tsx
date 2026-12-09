@@ -1,10 +1,23 @@
-import { Stack } from "expo-router";
-import { colors } from "../../components/expenses/tempColors";
-import { createEmptyDraft } from "../../lib/expenses/draft";
-import { ExpenseDraftProvider } from "../../lib/expenses/ExpenseDraftContext";
-import { CURRENT_USER_ID, GROUPS } from "../../lib/expenses/mockData";
+/*
+ * File: _layout.tsx (expense)
+ * Author: Niko
+ *
+ * The stack for the whole expense flow: add expense, payer, category, split and expense detail.
+ * It takes no props. It wraps the screens in ExpenseDraftProvider so they all share the one
+ * unsaved expense, and a fresh draft starts every time the flow opens.
+ * Header and background colours come from theme.ts.
+ */
 
+import { useTheme } from "@/constants/theme";
+import { createEmptyDraft } from "@/lib/expenses/draft";
+import { ExpenseDraftProvider } from "@/lib/expenses/ExpenseDraftContext";
+import { CURRENT_USER_ID, GROUPS } from "@/lib/expenses/mockData";
+import { Stack } from "expo-router";
+
+// Expense stack
 export default function ExpenseLayout() {
+  const { colors } = useTheme();
+
   return (
     <ExpenseDraftProvider
       initialDraft={createEmptyDraft(GROUPS[0].id, CURRENT_USER_ID)}
@@ -21,6 +34,7 @@ export default function ExpenseLayout() {
         <Stack.Screen name="payer" options={{ title: "Who paid?" }} />
         <Stack.Screen name="category" options={{ title: "Category" }} />
         <Stack.Screen name="split" options={{ title: "Split" }} />
+        <Stack.Screen name="[id]" options={{ title: "Expense" }} />
       </Stack>
     </ExpenseDraftProvider>
   );
