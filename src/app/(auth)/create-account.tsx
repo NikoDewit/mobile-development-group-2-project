@@ -1,20 +1,19 @@
 // create account screen (1.3)
 // on success the session guard moves the user into the app, or we tell them to confirm their email
 
+import { BackButton } from "@/components/BackButton";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { TextField } from "@/components/TextField";
 import {
-    sizes,
     spacing,
     typography,
     useTheme,
     type ThemeColors,
 } from "@/constants/theme";
 import { signUpWithEmail } from "@/services/auth";
-import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 // which box the error belongs to, so only that one goes red
@@ -88,9 +87,11 @@ export default function CreateAccountScreen() {
   return (
     <SafeAreaView style={styles.screen}>
       {/* back to login */}
-      <Pressable onPress={goToLogin} style={styles.back} hitSlop={12}>
-        <Ionicons name="chevron-back" size={sizes.icon} color={colors.text} />
-      </Pressable>
+      <BackButton
+        fallbackHref="/login"
+        accessibilityLabel="Back to login"
+        style={styles.back}
+      />
 
       <Text style={styles.title}>Create your account</Text>
 
