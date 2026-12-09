@@ -16,6 +16,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { Banner } from "@/components/expenses/Banner";
+import { SpendingChart } from "@/components/expenses/SpendingChart";
 import { fonts, useTheme } from "@/constants/theme";
 import { formatShortDate, parseISODate } from "@/lib/expenses/draft";
 import {
@@ -28,6 +29,7 @@ import {
   uniqueCategories,
   type ExpenseFilter,
 } from "@/lib/expenses/expenseView";
+import { spendingByCategory } from "@/lib/expenses/spendingByCategory";
 import { formatCents } from "@/lib/expenses/split";
 import { useExpenseGroup } from "@/lib/expenses/useExpenseGroup";
 import { useGroupExpenses } from "@/lib/expenses/useGroupExpenses";
@@ -109,6 +111,10 @@ export default function ExpensesScreen() {
   // Filter chips, category chips and the count / total line
   const header = (
     <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
+      {expenses.length > 0 && (
+        <SpendingChart data={spendingByCategory(expenses)} />
+      )}
+
       <View style={[styles.chipRow, { gap: spacing.sm }]}>
         {FILTERS.map(({ key, label }) => (
           <Chip
