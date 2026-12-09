@@ -11,11 +11,12 @@
  *
  * Users can select a member to open their individual balance screen.
  * Recipients can view and open pending incoming payments.
+ * Automatically refreshes when the screen regains focus.
  * Supports loading, error and empty states.
  */
 
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -56,6 +57,9 @@ export default function BalancesScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Tracks whether the screen has completed its first load.
+  const hasLoaded = useRef(false);
 
   const loadBalances = useCallback(async () => {
     if (!user) {
@@ -237,22 +241,42 @@ export default function BalancesScreen() {
     }
   }, [user]);
 
-  // Load balances when the screen opens.
-  useEffect(() => {
-    const load = async () => {
-      setIsLoading(true);
-      await loadBalances();
-      setIsLoading(false);
-    };
+  // Automatically refresh whenever the Balances screen gains focus.
+  // This also runs when returning from the Payment Status screen.
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
 
-    load();
-  }, [loadBalances]);
+      const load = async () => {
+        if (!hasLoaded.current) {
+          setIsLoading(true);
+        }
+
+        await loadBalances();
+
+        if (isActive) {
+          setIsLoading(false);
+          hasLoaded.current = true;
+        }
+      };
+
+      void load();
+
+      return () => {
+        isActive = false;
+      };
+    }, [loadBalances]),
+  );
 
   // Refresh balances when the user pulls down.
   async function handleRefresh() {
     setIsRefreshing(true);
-    await loadBalances();
-    setIsRefreshing(false);
+
+    try {
+      await loadBalances();
+    } finally {
+      setIsRefreshing(false);
+    }
   }
 
   // Positive balance = the person owes you.
